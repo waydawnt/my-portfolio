@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const BASE = import.meta.env.BASE_URL;
 
 export const manager = new THREE.LoadingManager();
-const draco = new DRACOLoader(manager).setDecoderPath(`${BASE}draco/`); // hosted locally, no CDN
-const gltf = new GLTFLoader(manager).setDRACOLoader(draco);
+// Meshopt's decoder is bundled into this chunk (wasm inlined): no extra download, no worker.
+const gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
 const textures = new THREE.TextureLoader(manager);
 
 const cache = new Map();

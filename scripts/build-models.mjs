@@ -1,4 +1,6 @@
-// Builds the models with Blender (headless), then Draco-compresses them into public/models.
+// Builds the models with Blender (headless), then meshopt-compresses them into public/models.
+// Meshopt (EXT_meshopt_compression) is about as small as Draco here, but its decoder is ~30 KB with the
+// wasm inlined and bundled into the world chunk: no separate decoder download, no worker start-up.
 // Usage: npm run models:build            (set BLENDER=path\to\blender.exe if not auto-detected)
 //        npm run models:build -- --compress-only
 import { spawnSync } from 'node:child_process';
@@ -7,8 +9,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { draco, dedup, prune } from '@gltf-transform/functions';
-import draco3d from 'draco3dgltf';
+import { meshopt, dedup, prune } from '@gltf-transform/functions';
+import { MeshoptEncoder } from 'meshoptimizer';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'assets-src', 'export');
@@ -40,16 +42,14 @@ if (!process.argv.includes('--compress-only')) {
   }
 }
 
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
-  'draco3d.encoder': await draco3d.createEncoderModule(),
-  'draco3d.decoder': await draco3d.createDecoderModule(),
-});
+await MeshoptEncoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 
 let total = 0;
 for (const f of readdirSync(src).filter((n) => n.endsWith('.glb'))) {
   const doc = await io.read(join(src, f));
   // Keep node names and hierarchy intact (lid, door, flag, screens are animated by name).
-  await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }), draco({ quantizeColor: 8 }));
+  await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'high', quantizeColor: 8 }));
   await io.write(join(out, f), doc);
   const a = statSync(join(src, f)).size;
   const b = statSync(join(out, f)).size;
@@ -57,4 +57,4 @@ for (const f of readdirSync(src).filter((n) => n.endsWith('.glb'))) {
   const tris = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((n, p) => n + (p.getIndices()?.getCount() ?? 0) / 3, 0);
   console.log(`${f.padEnd(16)} ${String(tris).padStart(6)} tris  ${(a / 1024).toFixed(1).padStart(7)} KB -> ${(b / 1024).toFixed(1).padStart(6)} KB`);
 }
-console.log(`Total compressed model payload: ${(total / 1024).toFixed(1)} KB`);
+console.log(`Total model payload: ${(total / 1024).toFixed(1)} KB`);

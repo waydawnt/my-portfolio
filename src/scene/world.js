@@ -307,24 +307,33 @@ export async function createWorld({ canvas, low, reduce, labels, onProgress }) {
   if (!reduce && !low && matchMedia('(pointer: fine)').matches) window.addEventListener('pointermove', onMouse, { passive: true });
   window.addEventListener('resize', resize);
 
-  // ---------- initial load: decoder + first two stations' models ----------
+  // ---------- initial load: first two stations' models ----------
+  // Never wait on the network forever: a model that is slow or fails keeps its wireframe placeholder
+  // (see slot() in stations.js) and swaps in by itself if it arrives later.
+  // Keep this list in sync with the preload hints in vite.config.js.
+  const LATE = Symbol('late');
+  const within = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(LATE), ms))]);
   let done = 0;
   const first = ['box', 'lantern', 'monitor'];
   onProgress?.(0.08);
   await Promise.all(
     first.map((n) =>
-      loadModel(n)
-        .catch(() => null)
-        .then(() => onProgress?.(0.08 + (++done / first.length) * 0.82))
+      within(loadModel(n).catch(() => null), 8000).then((m) => {
+        const note = m === LATE ? ' (still downloading)' : m === null ? ' (placeholder)' : '';
+        onProgress?.(0.08 + (++done / first.length) * 0.8, `models/${n}.glb${note}`);
+      })
     )
   );
   resize();
   stations[0].build();
   stations[1].build();
   updateCamera();
-  renderer.compile(scene, camera);
+  // Compile shaders without freezing the page where the browser supports it (KHR_parallel_shader_compile).
+  if (renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile')) await within(renderer.compileAsync(scene, camera).catch(() => null), 4000);
+  else renderer.compile(scene, camera);
+  onProgress?.(0.95, 'shaders/lanterns.glsl');
   if (composer) composer.render(0); else renderer.render(scene, camera);
-  onProgress?.(1);
+  onProgress?.(1, 'scene/night-sky');
 
   return {
     stations,

@@ -17,19 +17,46 @@ function staticContent() {
         .replace('<!--HEAD-->', renderHead(content, links))
         .replace('<!--APP-->', renderApp(content, links));
     },
-    // three's DRACOLoader bundles its own decoder copies; we serve ours from public/draco instead.
-    generateBundle(_, bundle) {
-      for (const k of Object.keys(bundle)) if (/draco_(decoder|wasm_wrapper)/.test(k)) delete bundle[k];
-    },
     handleHotUpdate({ file, server }) {
       if (/(content|links)\.json$/.test(file)) server.ws.send({ type: 'full-reload' });
     },
   };
 }
 
+// The 3D chunk is a dynamic import from main.js, so normally it only starts downloading after main.js has
+// downloaded and run (HTML -> main.js -> world.js -> models). This adds a tiny inline script that starts the
+// world chunk and the first models in parallel with main.js, except for visitors who will get Classic view.
+function preloadScene() {
+  let base = '/';
+  return {
+    name: 'preload-scene',
+    apply: 'build',
+    configResolved(c) { base = c.base; },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const chunk = Object.values(ctx.bundle ?? {}).find(
+          (c) => c.type === 'chunk' && c.isDynamicEntry && /[\\/]scene[\\/]world\.js$/.test(c.facadeModuleId ?? '')
+        );
+        if (!chunk) return html;
+        const js = [chunk.fileName, ...chunk.imports].map((f) => base + f);
+        const glb = ['box', 'lantern', 'monitor'].map((n) => `${base}models/${n}.glb`); // = `first` in world.js
+        const script =
+          `<script>(function(){var q=location.search;if(/[?&]classic\\b/.test(q))return;` +
+          `try{if(localStorage.getItem('view')==='classic'&&!/[?&]3d\\b/.test(q))return}catch(e){}` +
+          `var h=document.head;function l(r,u,a){var e=document.createElement('link');e.rel=r;e.href=u;` +
+          `if(a){e.as=a;e.crossOrigin='anonymous'}h.appendChild(e)}` +
+          `${JSON.stringify(js)}.forEach(function(u){l('modulepreload',u)});` +
+          `${JSON.stringify(glb)}.forEach(function(u){l('preload',u,'fetch')})})()</script>`;
+        return html.replace('</head>', `    ${script}\n  </head>`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: '/',
-  plugins: [staticContent()],
+  plugins: [staticContent(), preloadScene()],
   build: {
     target: 'es2020',
     assetsInlineLimit: 0,

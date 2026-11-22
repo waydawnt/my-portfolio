@@ -295,16 +295,37 @@ export function renderApp(c, links) {
   );
 
   const U = c.uac;
+  const L = ui.loader;
   return `
   <a class="skip" href="#main">${esc(ui.skip)}</a>
 
   <div id="loader" class="overlay" hidden>
-    <div class="loader-box" role="status" aria-live="polite">
-      <p class="loader-title">${esc(ui.loading)}</p>
-      <div class="bar"><span class="bar-fill" id="loader-fill"></span></div>
-      <p class="loader-hint"><span>${esc(ui.loadingHint)}</span> <span id="loader-pct">0%</span></p>
+    <div class="lantern-field" aria-hidden="true"></div>
+    <div class="uac-box loader-box">
+      <p class="uac-bar">${esc(L.window)}</p>
+      <div class="uac-main">
+        <div class="uac-app"><span class="uac-icon" aria-hidden="true"></span>
+          <div><p class="loader-title">${esc(L.title)}</p><p class="loader-hint meta" role="status">${esc(L.hint)}</p></div>
+        </div>
+        <div class="loader-progress">
+          <div class="bar" role="progressbar" aria-label="${esc(L.progressLabel)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="bar-fill" id="loader-fill"></span></div>
+          <span id="loader-pct">0%</span>
+        </div>
+        <ul class="loader-files" aria-label="${esc(L.filesLabel)}"></ul>
+        <div class="loader-tip">
+          <p class="kicker">${esc(L.tipLabel)}</p>
+          <p class="loader-tip-text" aria-live="polite" data-tips="${esc(JSON.stringify(L.tips))}">${esc(L.tips[0])}</p>
+          <button type="button" class="btn btn-small" data-next-tip>${esc(L.nextTip)}</button>
+        </div>
+        <p class="loader-play meta"><span>${esc(L.play)}</span> <span class="loader-released" data-template="${esc(L.released)}"></span></p>
+        <div class="loader-slow" hidden>
+          <p class="meta">${esc(L.slow)}</p>
+          <button type="button" class="btn" data-loader-classic>${esc(L.classic)}</button>
+        </div>
+      </div>
     </div>
   </div>
+  <p class="toast" role="status" hidden></p>
 
   <div id="uac" class="overlay" hidden>
     <div class="uac-box" role="alertdialog" aria-modal="true" aria-labelledby="uac-q" aria-describedby="uac-d">

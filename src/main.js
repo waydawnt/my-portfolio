@@ -9,6 +9,7 @@ import { initLanterns } from './ui/lanterns.js';
 import { initTerminal } from './ui/terminal.js';
 import { initPackager } from './ui/packager.js';
 import { initRegister } from './ui/register.js';
+import { initLoader } from './ui/loader.js';
 
 const doc = document.documentElement;
 const $ = (s, r = document) => r.querySelector(s);
@@ -257,13 +258,6 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------------------------------------------------------------- overlays
-const loader = $('#loader');
-const loaderFill = $('#loader-fill');
-const loaderPct = $('#loader-pct');
-function setLoader(v) {
-  gsap.to(loaderFill, { scaleX: v, duration: reduce ? 0 : 0.35, ease: 'power1.out', overwrite: true });
-  loaderPct.textContent = `${Math.round(v * 100)}%`;
-}
 function hideOverlay(el) {
   return new Promise((res) => {
     if (reduce) { el.hidden = true; return res(); }
@@ -312,6 +306,37 @@ function uacPrompt() {
 }
 
 const register = initRegister({ content, reduce, hideOverlay });
+const loader = initLoader({ content, reduce, hideOverlay, onClassic: () => enterClassic() });
+
+// ---------------------------------------------------------------- 3D world loading
+// If 3D still is not ready after this long, show Classic view instead (the load keeps going in the
+// background, so switching back to 3D later picks it up where it left off).
+const GIVE_UP_MS = 20000;
+let worldLoad = null;
+let loadTicket = 0;
+
+/** Loads the scene once; concurrent callers share the same promise. */
+function loadWorld(low) {
+  worldLoad ??= (async () => {
+    // The engine chunk is the biggest download and reports no progress, so creep the bar meanwhile.
+    loader.progress(0.3, null, { duration: 8 });
+    const { createWorld } = await import('./scene/world.js');
+    loader.engineLoaded();
+    const w = await createWorld({
+      canvas: $('#scene'),
+      low,
+      reduce,
+      labels: { pipeline: content.steps.installing.pipeline.sceneLabels },
+      onProgress: (v, file) => loader.progress(0.3 + v * 0.7, file),
+    });
+    sceneUI.attach(w);
+    lanterns.attach(w);
+    world = w;
+    return w;
+  })();
+  worldLoad.catch(() => { worldLoad = null; });
+  return worldLoad;
+}
 
 // ---------------------------------------------------------------- view modes
 function setToggleLabel() {
@@ -326,7 +351,7 @@ function enterClassic(remember = true) {
   world?.stop();
   sceneUI.close();
   terminal.close();
-  loader.hidden = true;
+  loader.reset();
   $('#uac').hidden = true;
   $('#register').hidden = true;
   install.complete();
@@ -346,31 +371,32 @@ async function enter3D({ intro = false, remember = true } = {}) {
   if (remember) store.set('view', '3d');
 
   if (!world) {
+    const ticket = ++loadTicket;
     doc.classList.add('is-intro');
-    loader.hidden = false;
-    setLoader(0.03);
+    loader.show();
+    loader.progress(0.03);
+    const giveUp = setTimeout(() => {
+      if (ticket !== loadTicket || !is3D || world) return;
+      console.warn(`3D view not ready after ${GIVE_UP_MS / 1000}s, showing Classic view.`);
+      enterClassic(false);
+      loader.notifyGaveUp();
+    }, GIVE_UP_MS);
     try {
-      const { createWorld } = await import('./scene/world.js');
-      world = await createWorld({
-        canvas: $('#scene'),
-        low,
-        reduce,
-        labels: { pipeline: content.steps.installing.pipeline.sceneLabels },
-        onProgress: setLoader,
-      });
+      await loadWorld(low);
     } catch (err) {
       console.warn('3D view unavailable, using Classic view.', err);
-      world = null;
       toggle.hidden = true;
       enterClassic(false);
       return;
+    } finally {
+      clearTimeout(giveUp);
     }
-    sceneUI.attach(world);
-    lanterns.attach(world);
-    if (!is3D) return; // switched away while loading
+    // Switched to Classic while loading, or a newer enter3D() call has taken over.
+    if (!is3D || ticket !== loadTicket) return;
     await new Promise((r) => setTimeout(r, reduce ? 0 : 350));
+    if (!is3D || ticket !== loadTicket) return;
     world.start();
-    await hideOverlay(loader);
+    await loader.hide();
   } else {
     world.resize();
     world.start();
