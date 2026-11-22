@@ -38,6 +38,58 @@ export function initTerminal({ content, links, onClose }) {
   const blank = () => line(' ');
   const pad = (s, n) => s + ' '.repeat(Math.max(1, n - s.length));
 
+  // ---------- Get-Quiz: one application packaging question at a time ----------
+  const Q = T.quiz;
+  const letters = ['a', 'b', 'c', 'd'];
+  let order = [];
+  let pos = 0;
+  let pending = null; // { item, row } while a question waits for an answer
+  let right = 0;
+  let asked = 0;
+
+  function ask() {
+    if (pos >= order.length) {
+      order = Q.questions.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      pos = 0;
+    }
+    const item = Q.questions[order[pos++]];
+    if (!asked && !pending) line(Q.intro, { cls: 'term-dim' });
+    if (pending) pending.row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    line(item.q, { cls: 'term-strong' });
+    item.options.forEach((o, i) => line(`  ${letters[i].toUpperCase()}) ${o}`));
+    // answer buttons, for touch screens (the same as typing the letter)
+    const row = document.createElement('div');
+    row.className = 'term-line term-answers';
+    item.options.forEach((_, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'term-chip';
+      b.dataset.cmd = letters[i].toUpperCase();
+      b.textContent = letters[i].toUpperCase();
+      row.append(b);
+    });
+    log.append(row);
+    pending = { item, row };
+  }
+
+  function answer(letter) {
+    if (!pending) return line(Q.noQuestion, { cls: 'term-error' });
+    const { item, row } = pending;
+    pending = null;
+    row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    const ok = letters.indexOf(letter) === item.answer;
+    asked++;
+    if (ok) right++;
+    const correct = `${letters[item.answer].toUpperCase()}) ${item.options[item.answer]}`;
+    line(ok ? Q.correct : Q.wrong.replace('{answer}', correct), { cls: ok ? 'term-ok' : 'term-error' });
+    line(item.why);
+    line(Q.score.replace('{n}', right).replace('{total}', asked), { cls: 'term-dim' });
+  }
+
   // ---------- the commands ----------
   const commands = new Map([
     ['get-help', () => {
@@ -73,7 +125,8 @@ export function initTerminal({ content, links, onClose }) {
       // runs inside the click / Enter handler, so browsers treat it as a user-opened tab
       try { window.open(links.globalWishes, '_blank', 'noopener'); } catch { /* the link above still works */ }
     }],
-    ['clear-host', () => log.replaceChildren()],
+    ['get-quiz', ask],
+    ['clear-host', () => { pending = null; log.replaceChildren(); }],
   ]);
   const aliases = new Map([['help', 'get-help'], ['cls', 'clear-host'], ['clear', 'clear-host'], ['start-process globalwishes.in', 'start-process globalwishes']]);
 
@@ -85,6 +138,7 @@ export function initTerminal({ content, links, onClose }) {
     if (key === 'exit') return close(true);
     const fn = commands.get(aliases.get(key) || key);
     if (fn) fn();
+    else if (/^[a-d]\)?$/.test(key) && (pending || asked)) answer(key[0]);
     else if (key.startsWith('start-process')) line(T.startUsage, { cls: 'term-error' });
     else T.unknown.forEach((u) => line(u.split('{cmd}').join(typed.split(' ')[0]), { cls: 'term-error' }));
     blank();
@@ -105,10 +159,12 @@ export function initTerminal({ content, links, onClose }) {
     hIndex = Math.max(0, Math.min(history.length, hIndex + (e.key === 'ArrowUp' ? -1 : 1)));
     input.value = history[hIndex] || '';
   });
-  sugg.addEventListener('click', (e) => {
+  const onCmdClick = (e) => {
     const b = e.target.closest('[data-cmd]');
-    if (b) run(b.dataset.cmd);
-  });
+    if (b && !b.disabled) run(b.dataset.cmd);
+  };
+  sugg.addEventListener('click', onCmdClick);
+  log.addEventListener('click', onCmdClick); // quiz answer buttons
   $('.term-close', el).addEventListener('click', () => close(true));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !el.hidden) close(true);

@@ -28,7 +28,7 @@ export function initPaths({ content, onSelection }) {
   const reasonInputs = $$('input[name="install-reason"]');
   const summary = $('.install-summary');
   const chip = $('#tb-path');
-  if (!modeInputs.length) return { current: () => 'typical' };
+  if (!modeInputs.length) return { current: () => 'typical', reason: () => '', choose() {} };
 
   const defaults = {
     groups: content.steps.components.groups.map((g) => g.id),
@@ -118,5 +118,21 @@ export function initPaths({ content, onSelection }) {
     apply('typical', { select: false });
   }
 
-  return { current: () => current };
+  /**
+   * Picks a Custom path from the "What brings you here?" question at the start.
+   * Reorders and highlights the later pages, but leaves the component ticks to the visitor.
+   */
+  function choose(reason) {
+    if (!cfg.paths[reason] || !reasonInputs.some((i) => i.value === reason)) return;
+    modeInputs.forEach((i) => (i.checked = i.value === 'custom'));
+    reasonInputs.forEach((i) => (i.checked = i.value === reason));
+    onMode(false);
+    save();
+  }
+
+  return {
+    current: () => current,
+    reason: () => (modeInputs.find((i) => i.checked)?.value === 'custom' ? reasonInputs.find((i) => i.checked)?.value || '' : ''),
+    choose,
+  };
 }

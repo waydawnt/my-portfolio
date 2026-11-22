@@ -411,7 +411,10 @@ async function enter3D({ intro = false, remember = true } = {}) {
 
   if (intro) {
     await uacPrompt();
-    if (is3D) await register.prompt();
+    if (is3D) {
+      const reason = await register.prompt({ reason: paths.reason() });
+      if (reason) { paths.choose(reason); measure(); }
+    }
   }
   doc.classList.remove('is-intro');
   if (intro && Math.round(p) === 0) {
@@ -429,7 +432,7 @@ window.addEventListener('resize', () => { if (is3D) { measure(); onScroll(); } }
 if ('ResizeObserver' in window) new ResizeObserver(() => { if (is3D) { measure(); onScroll(); } }).observe($('#main'));
 
 syncCount();
-initPaths({ content, onSelection: () => { groups.forEach((fs) => syncGroup(fs)); syncCount(); } });
+const paths = initPaths({ content, onSelection: () => { groups.forEach((fs) => syncGroup(fs)); syncCount(); } });
 // The boot script in <head> may already have shown the loader, or (if this file was very slow to
 // arrive) already sent the visitor to Classic view: respect that rather than flipping back to 3D.
 clearTimeout(window.__bootTimer);

@@ -311,8 +311,8 @@ export function renderApp(c, links) {
 
   const U = c.uac;
   const L = ui.loader;
-  const Q = L.quiz;
-  const q0 = Q.questions[0];
+  const G = L.game;
+  const reasons = c.steps.components.install.reasons;
   return `
   <a class="skip" href="#main">${esc(ui.skip)}</a>
 
@@ -329,16 +329,11 @@ export function renderApp(c, links) {
           <span id="loader-pct">0%</span>
         </div>
         <ul class="loader-files" aria-label="${esc(L.filesLabel)}"><li>${esc(L.firstFile)}</li></ul>
-        <div class="quiz">
-          <p class="quiz-head"><span class="kicker">${esc(Q.kicker)}</span> <span class="quiz-score" role="status"></span></p>
-          <p class="quiz-q" id="quiz-q">${esc(q0.q)}</p>
-          <div class="quiz-opts" role="group" aria-labelledby="quiz-q">
-            ${q0.options.map((o, i) => `<button type="button" class="quiz-opt" data-i="${i}">${esc(o)}</button>`).join('')}
-          </div>
-          <p class="quiz-why" aria-live="polite"></p>
-          <button type="button" class="btn btn-small" data-quiz-next hidden>${esc(Q.next)}</button>
+        <div class="catch">
+          <p class="kicker">${esc(G.kicker)}</p>
+          <p class="catch-how" data-how-mouse="${esc(G.howNoTouch)}">${esc(G.how)}</p>
+          <p class="catch-score"><span>${esc(G.caught)} <b data-catch-score>0</b></span><span>${esc(G.best)} <b data-catch-best>0</b></span></p>
         </div>
-        <p class="loader-play meta"><span>${esc(L.play)}</span> <span class="loader-released" data-template="${esc(L.released)}"></span></p>
         <div class="loader-slow" hidden>
           <p class="meta">${esc(L.slow)}</p>
           <button type="button" class="btn" data-loader-classic>${esc(L.classic)}</button>
@@ -366,12 +361,23 @@ export function renderApp(c, links) {
   </div>
 
   <div id="register" class="overlay" hidden>
-    <div class="uac-box" role="dialog" aria-modal="true" aria-labelledby="reg-q" aria-describedby="reg-note" tabindex="-1">
-      <p class="uac-bar">${esc(R.window)}</p>
+    <div class="uac-box" role="dialog" aria-modal="true" aria-labelledby="reg-title" tabindex="-1">
+      <p class="uac-bar" id="reg-title">${esc(R.window)}</p>
       <form autocomplete="off">
         <div class="uac-main">
-          <label class="uac-q" id="reg-q" for="reg-name">${esc(R.question)}</label>
-          <input id="reg-name" class="reg-input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(R.placeholder)}" />
+          <fieldset class="reg-reason" aria-describedby="reg-reason-note">
+            <legend class="uac-q">${esc(R.reasonQuestion)}</legend>
+            <div class="reason-cards">${reasons
+              .map(
+                (r) => `<label class="reason-card"><input type="radio" name="reg-reason" value="${esc(r.id)}" />` +
+                  `<span class="reason-icon" aria-hidden="true">${esc(r.icon)}</span>` +
+                  `<span class="reason-text"><strong>${esc(r.label)}</strong><small>${esc(r.hint)}</small></span></label>`
+              )
+              .join('')}</div>
+            <p class="meta" id="reg-reason-note">${esc(R.reasonNote)}</p>
+          </fieldset>
+          <label class="reg-label" id="reg-q" for="reg-name">${esc(R.question)}</label>
+          <input id="reg-name" class="reg-input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(R.placeholder)}" aria-describedby="reg-note" />
           <p class="uac-note" id="reg-note">${esc(R.note)}</p>
         </div>
         <div class="uac-actions">

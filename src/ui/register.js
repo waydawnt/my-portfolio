@@ -152,22 +152,29 @@ export function initRegister({ content, reduce, hideOverlay }) {
   render();
 
   // ---------- the prompt after the permission dialog ----------
-  /** Resolves once the visitor registers or skips (Skip and Escape both mean "Guest"). */
-  function prompt() {
+  /**
+   * Asks what brings the visitor here and, optionally, their name.
+   * Resolves with the chosen reason id ('' if none). Skip and Escape skip the name ("Guest") but keep a reason that was picked.
+   */
+  function prompt({ reason = '' } = {}) {
     const el = $('#register');
     const box = $('.uac-box', el);
     const dlgForm = $('form', el);
     const input = $('#reg-name', el);
     const skip = $('[data-reg-skip]', el);
-    const focusables = [input, $('[type="submit"]', el), skip];
+    const radios = $$('[name="reg-reason"]', el);
+    const picked = () => radios.find((r) => r.checked)?.value || '';
+    radios.forEach((r) => (r.checked = r.value === reason));
+    // A radio group is one Tab stop: the checked option, or the first one.
+    const focusables = () => [radios.find((r) => r.checked) || radios[0], input, $('[type="submit"]', el), skip];
     el.hidden = false;
     input.value = name;
     if (!reduce) gsap.from(box, { y: 24, scale: 0.94, opacity: 0, duration: 0.4, ease: 'back.out(1.6)' });
-    // on touch screens, focusing the field would throw the keyboard over the question
-    (matchMedia('(pointer: coarse)').matches ? box : input).focus({ preventScroll: true });
+    // on touch screens, focusing a field would throw the keyboard over the question
+    (matchMedia('(pointer: coarse)').matches ? box : focusables()[0]).focus({ preventScroll: true });
     return new Promise((resolve) => {
       let closed = false;
-      const finish = async (value) => {
+      const finish = async (value, chosen) => {
         if (closed) return;
         closed = true;
         set(value);
@@ -175,21 +182,26 @@ export function initRegister({ content, reduce, hideOverlay }) {
         document.removeEventListener('keydown', onKey);
         input.blur();
         await hideOverlay(el);
-        resolve();
+        resolve(chosen);
       };
       const onKey = (e) => {
-        if (e.key === 'Escape') finish('');
+        if (e.key === 'Escape') finish('', picked());
         if (e.key === 'Tab') {
           // modal: Tab cycles inside, Escape or Skip leaves
           e.preventDefault();
-          const i = focusables.indexOf(document.activeElement);
-          const next = i === -1 ? (e.shiftKey ? focusables.length - 1 : 0) : (i + (e.shiftKey ? focusables.length - 1 : 1)) % focusables.length;
-          focusables[next].focus();
+          const f = focusables();
+          let i = f.indexOf(document.activeElement);
+          if (i === -1 && radios.includes(document.activeElement)) i = 0;
+          const next = i === -1 ? (e.shiftKey ? f.length - 1 : 0) : (i + (e.shiftKey ? f.length - 1 : 1)) % f.length;
+          f[next].focus();
         }
       };
       document.addEventListener('keydown', onKey);
-      dlgForm.addEventListener('submit', (e) => { e.preventDefault(); finish(input.value); }, { once: true });
-      skip.addEventListener('click', () => finish(''), { once: true });
+      dlgForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        finish(input.value, picked());
+      }, { once: true });
+      skip.addEventListener('click', () => finish('', picked()), { once: true });
     });
   }
 

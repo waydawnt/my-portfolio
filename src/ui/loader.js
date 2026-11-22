@@ -1,11 +1,13 @@
 // The "Extracting Vedant Setup.exe" window shown while the 3D scene loads.
-// It lists the real files as they arrive, runs a short msiexec quiz, lets visitors release lanterns,
+// It lists the real files as they arrive, runs a small catch-the-lanterns game anyone can play,
 // and after a few seconds offers a way out to Classic view, so nobody is ever stuck on it.
 // The window is already on screen before this runs (html.preboot, see the boot script in render.js);
 // show() takes it over without a visible jump.
 import gsap from 'gsap';
 
 const SLOW_AFTER_MS = 4500; // from navigation start, same as the boot script
+const BLUE_CHANCE = 0.14; // pale blue lanterns, like the hidden ones in the sky, are worth 5
+const BEST_KEY = 'lanternBest';
 
 export function initLoader({ content, reduce, hideOverlay, onClassic }) {
   const L = content.ui.loader;
@@ -18,112 +20,70 @@ export function initLoader({ content, reduce, hideOverlay, onClassic }) {
   const files = $('.loader-files');
   const slow = $('.loader-slow');
   const field = $('.lantern-field');
-  const released = $('.loader-released');
-  const play = $('.loader-play');
+  const game = $('.catch');
+  const scoreEl = $('[data-catch-score]');
+  const bestEl = $('[data-catch-best]');
   const toast = document.querySelector('.toast');
 
   let shown = false;
   let slowTimer = 0;
   let spawnTimer = 0;
-  let count = 0;
   let lastV = 0;
 
   $('[data-loader-classic]').addEventListener('click', () => onClassic());
 
-  // ---------- quiz ----------
-  {
-    const Q = L.quiz;
-    const qEl = $('.quiz-q');
-    const opts = $('.quiz-opts');
-    const why = $('.quiz-why');
-    const next = $('[data-quiz-next]');
-    const scoreEl = $('.quiz-score');
-    let order; // set below; question 0 is already in the HTML
-    let pos = 0;
-    let right = 0;
-    let asked = 0;
+  // ---------- catch the lanterns ----------
+  // The best score is a per-browser nicety only; everything works without storage.
+  let score = 0;
+  let best = 0;
+  try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* storage blocked */ }
+  bestEl.textContent = best;
+  if (reduce) game.hidden = true; // nothing moves with reduced motion, so there is nothing to catch
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('.catch-how').textContent = $('.catch-how').dataset.howMouse;
 
-    const shuffled = () => {
-      const a = Q.questions.map((_, i) => i);
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    };
-
-    function render(qi) {
-      const item = Q.questions[qi];
-      qEl.textContent = item.q;
-      opts.replaceChildren(
-        ...item.options.map((o, i) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'quiz-opt';
-          b.dataset.i = i;
-          b.textContent = o;
-          return b;
-        })
-      );
-      why.textContent = '';
-      why.className = 'quiz-why';
-      next.hidden = true;
+  function bump(points, x, y, blue) {
+    score += points;
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      bestEl.textContent = best;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* storage blocked */ }
     }
-
-    opts.addEventListener('click', (e) => {
-      const b = e.target.closest('.quiz-opt');
-      if (!b || b.disabled) return;
-      const item = Q.questions[order[pos]];
-      const ok = Number(b.dataset.i) === item.answer;
-      asked++;
-      if (ok) right++;
-      opts.querySelectorAll('.quiz-opt').forEach((o) => {
-        o.disabled = true;
-        if (Number(o.dataset.i) === item.answer) o.classList.add('is-right');
-      });
-      if (!ok) b.classList.add('is-wrong');
-      why.className = `quiz-why ${ok ? 'is-right' : 'is-wrong'}`;
-      const verdict = document.createElement('strong');
-      verdict.textContent = ok ? Q.correct : Q.wrong;
-      why.replaceChildren(verdict, ` ${item.why}`);
-      scoreEl.textContent = Q.score.replace('{n}', right).replace('{total}', asked);
-      next.hidden = false;
-      next.focus({ preventScroll: true });
-    });
-
-    next.addEventListener('click', () => {
-      pos++;
-      if (pos >= order.length) {
-        // A fresh order each round, never repeating the question just asked.
-        const last = order[order.length - 1];
-        order = shuffled();
-        if (order[0] === last) order.push(order.shift());
-        pos = 0;
-      }
-      render(order[pos]);
-      opts.querySelector('.quiz-opt')?.focus({ preventScroll: true });
-    });
-
-    // After the first question, continue in a random order.
-    order = [0, ...shuffled().filter((i) => i !== 0)];
+    gsap.fromTo(scoreEl, { scale: 1.5 }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+    const pop = document.createElement('span');
+    pop.className = `lf-pop${blue ? ' is-blue' : ''}`;
+    pop.textContent = `+${points}`;
+    pop.style.left = `${x}px`;
+    pop.style.top = `${y}px`;
+    pop.addEventListener('animationend', () => pop.remove());
+    field.appendChild(pop);
   }
 
-  // ---------- lanterns to release while waiting ----------
-  if (reduce) play.hidden = true;
   function spawn() {
-    if (field.childElementCount >= 9) return;
+    if (field.querySelectorAll('.lf-lantern').length >= 10) return;
+    const blue = Math.random() < BLUE_CHANCE;
     const b = document.createElement('span');
-    b.className = 'lf-lantern';
-    const size = 18 + Math.random() * 16;
-    b.style.cssText = `left:${4 + Math.random() * 92}%;--s:${size.toFixed(0)}px;--t:${(9 + Math.random() * 7).toFixed(1)}s;--sway:${(Math.random() * 40 - 20).toFixed(0)}px`;
-    b.addEventListener('animationend', (e) => { if (e.target === b) b.remove(); });
-    b.addEventListener('pointerdown', () => {
+    b.className = `lf-lantern${blue ? ' is-blue' : ''}`;
+    const size = (blue ? 20 : 24) + Math.random() * 14;
+    const time = (blue ? 6 : 8) + Math.random() * 5; // blue ones rise faster
+    b.style.cssText = `left:${3 + Math.random() * 90}%;--s:${size.toFixed(0)}px;--t:${time.toFixed(1)}s;--sway:${(Math.random() * 50 - 25).toFixed(0)}px`;
+    b.addEventListener('animationend', (e) => { if (e.target === b && !b.classList.contains('is-free')) b.remove(); });
+    b.addEventListener('pointerdown', (e) => {
       if (b.classList.contains('is-free')) return;
+      e.preventDefault();
+      // freeze it where it was caught, then let the catch animation play from there
+      const r = b.getBoundingClientRect();
+      b.style.animation = 'none';
+      b.style.left = `${r.left}px`;
+      b.style.top = `${r.top}px`;
+      b.style.bottom = 'auto';
+      b.style.transform = 'none';
+      void b.offsetWidth;
+      b.style.animation = '';
       b.classList.add('is-free');
-      count++;
-      released.textContent = L.released.replace('{n}', count);
-      setTimeout(() => b.remove(), 1200);
-    }, { once: true });
+      bump(blue ? 5 : 1, r.left + r.width / 2, r.top, blue);
+      setTimeout(() => b.remove(), 700);
+    });
     field.appendChild(b);
   }
 
@@ -180,7 +140,7 @@ export function initLoader({ content, reduce, hideOverlay, onClassic }) {
       else if (slow.hidden) slowTimer = setTimeout(() => { slow.hidden = false; }, wait);
       if (!reduce) {
         spawn();
-        spawnTimer = setInterval(spawn, 1100);
+        spawnTimer = setInterval(spawn, 800);
       }
     },
     /** v in 0..1; `file` adds a line to the extracted-files list. */

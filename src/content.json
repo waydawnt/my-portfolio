@@ -38,71 +38,13 @@
       "filesLabel": "Extracted files",
       "firstFile": "setup/wizard.html",
       "engineFile": "engine/three.js",
-      "quiz": {
-        "kicker": "Packaging quiz while you wait",
-        "score": "{n} of {total} correct",
-        "correct": "Correct.",
-        "wrong": "Not quite.",
-        "next": "Next question",
-        "questions": [
-          {
-            "q": "Which msiexec switch installs a package silently, with no UI at all?",
-            "options": ["/qb", "/qn", "/passive"],
-            "answer": 1,
-            "why": "/qn shows no UI. /qb shows a basic progress bar, and /passive shows progress without any prompts."
-          },
-          {
-            "q": "An install returns exit code 3010. What does it mean?",
-            "options": ["The install failed", "The user cancelled it", "Success, but a restart is required"],
-            "answer": 2,
-            "why": "3010 is ERROR_SUCCESS_REBOOT_REQUIRED. Deployment tools should count it as a success and schedule the restart."
-          },
-          {
-            "q": "Which file customises an MSI without changing the original package?",
-            "options": [".mst", ".msp", ".msm"],
-            "answer": 0,
-            "why": ".mst is a transform, applied with TRANSFORMS=. .msp is a patch, and .msm is a merge module."
-          },
-          {
-            "q": "Which option writes a verbose install log?",
-            "options": ["/v install.log", "/l*v install.log", "/debug install.log"],
-            "answer": 1,
-            "why": "/l*v logs everything, verbosely. It is the first place to look when an install fails."
-          },
-          {
-            "q": "Exit code 1603 means…",
-            "options": ["A fatal error during installation", "Another install is already running", "The package was not found"],
-            "answer": 0,
-            "why": "1603 is a generic fatal error; the verbose log shows which action failed. 1618 means another install is already in progress."
-          },
-          {
-            "q": "Which switch stops the machine from restarting after the install?",
-            "options": ["/noreboot", "/stay", "/norestart"],
-            "answer": 2,
-            "why": "/norestart suppresses the restart. Setting the property REBOOT=ReallySuppress does the same."
-          },
-          {
-            "q": "Which GUID stays the same across versions, so a new version can find and upgrade the old one?",
-            "options": ["ProductCode", "UpgradeCode", "PackageCode"],
-            "answer": 1,
-            "why": "The UpgradeCode is shared by a product family. The ProductCode changes with a major upgrade, and the PackageCode with every build."
-          },
-          {
-            "q": "Which msiexec switch removes an installed product?",
-            "options": ["/x", "/d", "/r"],
-            "answer": 0,
-            "why": "msiexec /x, followed by the .msi or its ProductCode, uninstalls the product."
-          },
-          {
-            "q": "Which switch creates an administrative install: the files extracted to a share?",
-            "options": ["/i", "/a", "/e"],
-            "answer": 1,
-            "why": "/a creates an administrative image that clients can install from. /i is a normal install."
-          }
-        ]
+      "game": {
+        "kicker": "While you wait",
+        "how": "Catch the rising lanterns. Blue ones are worth 5.",
+        "howNoTouch": "Click the rising lanterns to catch them. Blue ones are worth 5.",
+        "caught": "Caught",
+        "best": "Best"
       },
-      "play": "Tap the lanterns to let them go.",
-      "released": "{n} released",
       "slow": "This is taking longer than usual. Your connection may be slow.",
       "classic": "Open Classic view instead",
       "gaveUp": "The 3D view took too long to load, so here is Classic view. You can try 3D again with the button at the top."
@@ -156,7 +98,7 @@
       "primary": "Next"
     },
     "license": {
-      "nav": "License",
+      "nav": "My story",
       "title": "License Agreement",
       "lead": "Please read the following terms. They are short, friendly and all true.",
       "terms": [
@@ -188,7 +130,7 @@
       "primary": "I accept"
     },
     "components": {
-      "nav": "Components",
+      "nav": "Skills",
       "title": "Choose Components",
       "lead": "Pick an install type, then tick the components you want. Each one lights up its matching object.",
       "selectAll": "Select all",
@@ -287,15 +229,21 @@
         "reasons": [
           {
             "id": "it",
-            "label": "Hiring for IT / packaging"
+            "label": "Hiring for IT / packaging",
+            "icon": "💼",
+            "hint": "Roles, packaging and automation first."
           },
           {
             "id": "creative",
-            "label": "Hiring for games / 3D"
+            "label": "Games and 3D",
+            "icon": "🎮",
+            "hint": "Games, 3D art and creative projects first."
           },
           {
             "id": "looking",
-            "label": "Just looking around"
+            "label": "Just looking around",
+            "icon": "👋",
+            "hint": "Everything, in the standard order."
           }
         ],
         "customPrompt": "Custom install: choose what brings you here.",
@@ -405,7 +353,7 @@
       }
     },
     "installing": {
-      "nav": "Installing",
+      "nav": "Experience",
       "title": "Installing",
       "lead": "Please wait while Setup installs a career.",
       "statusIdle": "Ready to install.",
@@ -500,7 +448,7 @@
       }
     },
     "programs": {
-      "nav": "Programs",
+      "nav": "Projects",
       "title": "Installed Programs",
       "lead": "The following programs were installed successfully.",
       "builtWith": "Built with",
@@ -616,7 +564,7 @@
       "primary": "Finish"
     },
     "finish": {
-      "nav": "Finish",
+      "nav": "Contact",
       "title": "Installation complete.",
       "lead": "Vedant Dalvi has been installed on your device. No restart required.",
       "text": "Click Launch to say hello, download the resume, or release a lantern into the shared sky at Global Wishes.",
@@ -820,6 +768,10 @@
         "about": "Opens globalwishes.in in a new tab."
       },
       {
+        "name": "Get-Quiz",
+        "about": "Asks an application packaging question."
+      },
+      {
         "name": "Get-Contact",
         "about": "Shows how to get in touch."
       }
@@ -830,14 +782,113 @@
     "unknown": [
       "{cmd} : The term '{cmd}' is not recognized as the name of a cmdlet on this portfolio.",
       "Nothing was run. Try Get-Help, or click a command below."
-    ]
+    ],
+    "quiz": {
+      "intro": "Application packaging quiz. Type A, B or C, or click an answer.",
+      "correct": "Correct.",
+      "wrong": "Not quite. The answer is {answer}.",
+      "score": "Score: {n} of {total}. Run Get-Quiz for another question.",
+      "noQuestion": "No question is open. Run Get-Quiz first.",
+      "questions": [
+        {
+          "q": "Which msiexec switch installs a package silently, with no UI at all?",
+          "options": [
+            "/qb",
+            "/qn",
+            "/passive"
+          ],
+          "answer": 1,
+          "why": "/qn shows no UI. /qb shows a basic progress bar, and /passive shows progress without any prompts."
+        },
+        {
+          "q": "An install returns exit code 3010. What does it mean?",
+          "options": [
+            "The install failed",
+            "The user cancelled it",
+            "Success, but a restart is required"
+          ],
+          "answer": 2,
+          "why": "3010 is ERROR_SUCCESS_REBOOT_REQUIRED. Deployment tools should count it as a success and schedule the restart."
+        },
+        {
+          "q": "Which file customises an MSI without changing the original package?",
+          "options": [
+            ".mst",
+            ".msp",
+            ".msm"
+          ],
+          "answer": 0,
+          "why": ".mst is a transform, applied with TRANSFORMS=. .msp is a patch, and .msm is a merge module."
+        },
+        {
+          "q": "Which option writes a verbose install log?",
+          "options": [
+            "/v install.log",
+            "/l*v install.log",
+            "/debug install.log"
+          ],
+          "answer": 1,
+          "why": "/l*v logs everything, verbosely. It is the first place to look when an install fails."
+        },
+        {
+          "q": "Exit code 1603 means…",
+          "options": [
+            "A fatal error during installation",
+            "Another install is already running",
+            "The package was not found"
+          ],
+          "answer": 0,
+          "why": "1603 is a generic fatal error; the verbose log shows which action failed. 1618 means another install is already in progress."
+        },
+        {
+          "q": "Which switch stops the machine from restarting after the install?",
+          "options": [
+            "/noreboot",
+            "/stay",
+            "/norestart"
+          ],
+          "answer": 2,
+          "why": "/norestart suppresses the restart. Setting the property REBOOT=ReallySuppress does the same."
+        },
+        {
+          "q": "Which GUID stays the same across versions, so a new version can find and upgrade the old one?",
+          "options": [
+            "ProductCode",
+            "UpgradeCode",
+            "PackageCode"
+          ],
+          "answer": 1,
+          "why": "The UpgradeCode is shared by a product family. The ProductCode changes with a major upgrade, and the PackageCode with every build."
+        },
+        {
+          "q": "Which msiexec switch removes an installed product?",
+          "options": [
+            "/x",
+            "/d",
+            "/r"
+          ],
+          "answer": 0,
+          "why": "msiexec /x, followed by the .msi or its ProductCode, uninstalls the product."
+        },
+        {
+          "q": "Which switch creates an administrative install: the files extracted to a share?",
+          "options": [
+            "/i",
+            "/a",
+            "/e"
+          ],
+          "answer": 1,
+          "why": "/a creates an administrative image that clients can install from. /i is a normal install."
+        }
+      ]
+    }
   },
   "register": {
-    "window": "Registration",
-    "question": "Register this copy to:",
+    "window": "Before we start",
+    "question": "Your name, for the licence card (optional):",
     "placeholder": "Your name",
     "note": "Optional. Your name stays in this browser tab and is never sent anywhere.",
-    "submit": "Register",
+    "submit": "Continue",
     "skip": "Skip",
     "guest": "Guest",
     "thanks": "Thanks, {name}.",
@@ -854,6 +905,8 @@
     "download": "Download licence card (PNG)",
     "downloaded": "Licence card saved as a PNG.",
     "downloadFailed": "This browser could not save the image.",
-    "fileName": "vedant-setup-licence.png"
+    "fileName": "vedant-setup-licence.png",
+    "reasonQuestion": "What brings you here?",
+    "reasonNote": "Setup puts the most relevant parts first. You can change it later under Skills."
   }
 }
