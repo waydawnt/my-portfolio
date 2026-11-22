@@ -49,6 +49,16 @@ let total = 0;
 for (const f of readdirSync(src).filter((n) => n.endsWith('.glb'))) {
   const doc = await io.read(join(src, f));
   // Keep node names and hierarchy intact (lid, door, flag, screens are animated by name).
+  // Quantization folds an offset and scale into the transform of the node holding each mesh, which
+  // moves that node's pivot (the box lid then swings around its centre instead of its hinge). It
+  // leaves parent nodes alone, so give every mesh its own child node and let that one absorb it.
+  // The child keeps the name as a prefix, so name checks like /_Screen/ in models.js still match.
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    node.addChild(doc.createNode(`${node.getName()}_geo`).setMesh(mesh));
+    node.setMesh(null);
+  }
   await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'high', quantizeColor: 8 }));
   await io.write(join(out, f), doc);
   const a = statSync(join(src, f)).size;
