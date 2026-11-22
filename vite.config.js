@@ -26,6 +26,7 @@ function staticContent() {
 // The 3D chunk is a dynamic import from main.js, so normally it only starts downloading after main.js has
 // downloaded and run (HTML -> main.js -> world.js -> models). This adds a tiny inline script that starts the
 // world chunk and the first models in parallel with main.js, except for visitors who will get Classic view.
+// It must come after the boot script (render.js, top of <head>), which it is: it goes just before </head>.
 function preloadScene() {
   let base = '/';
   return {
@@ -42,8 +43,8 @@ function preloadScene() {
         const js = [chunk.fileName, ...chunk.imports].map((f) => base + f);
         const glb = ['box', 'lantern', 'monitor'].map((n) => `${base}models/${n}.glb`); // = `first` in world.js
         const script =
-          `<script>(function(){var q=location.search;if(/[?&]classic\\b/.test(q))return;` +
-          `try{if(localStorage.getItem('view')==='classic'&&!/[?&]3d\\b/.test(q))return}catch(e){}` +
+          // `preboot` is set by the boot script in render.js when this visit will open in 3D.
+          `<script>(function(){if(!document.documentElement.classList.contains('preboot'))return;` +
           `var h=document.head;function l(r,u,a){var e=document.createElement('link');e.rel=r;e.href=u;` +
           `if(a){e.as=a;e.crossOrigin='anonymous'}h.appendChild(e)}` +
           `${JSON.stringify(js)}.forEach(function(u){l('modulepreload',u)});` +

@@ -32,6 +32,20 @@ function programIcon(item) {
   return `<span class="p-icon"><img src="/img/icon-${esc(item.icon)}.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /></span>`;
 }
 
+// Runs before the first paint. main.js is a module script that can take seconds to arrive on a slow
+// network, and until then the page is plain Classic view, so 3D visitors would see Classic flash before
+// the loader. This picks the view up front (same rules as main.js) and shows the loader straight away
+// (CSS: html.preboot). If main.js never arrives, the escape button and a 25s timeout still lead to
+// Classic view; main.js reads window.__bootClassic and respects it.
+const BOOT_SCRIPT = `<script>(function(){var d=document.documentElement,q=location.search,w=window;` +
+  `if(/[?&]classic\\b/.test(q)||!w.WebGLRenderingContext)return;` +
+  `try{if(localStorage.getItem('view')==='classic'&&!/[?&]3d\\b/.test(q))return}catch(e){}` +
+  `d.classList.add('mode-3d','is-intro','preboot');` +
+  `function out(why){if(!d.classList.contains('preboot'))return;d.classList.remove('mode-3d','is-intro','preboot');w.__bootClassic=why}` +
+  `w.__bootTimer=setTimeout(function(){out('timeout')},25000);` +
+  `document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('[data-loader-classic]'))out('click')});` +
+  `setTimeout(function(){var s=d.classList.contains('preboot')&&document.querySelector('.loader-slow');if(s)s.hidden=false},4500)})()</script>`;
+
 export function renderHead(c, links) {
   const m = c.meta;
   const ld = {
@@ -44,7 +58,8 @@ export function renderHead(c, links) {
     address: { '@type': 'PostalAddress', addressLocality: 'Pune', addressCountry: 'IN' },
     sameAs: [links.linkedin, links.github, links.artstation].filter(Boolean),
   };
-  return `<title>${esc(m.title)}</title>
+  return `${BOOT_SCRIPT}
+    <title>${esc(m.title)}</title>
     <meta name="description" content="${esc(m.description)}" />
     <meta name="author" content="${esc(c.person.name)}" />
     <meta name="theme-color" content="${esc(m.themeColor)}" />
@@ -296,6 +311,8 @@ export function renderApp(c, links) {
 
   const U = c.uac;
   const L = ui.loader;
+  const Q = L.quiz;
+  const q0 = Q.questions[0];
   return `
   <a class="skip" href="#main">${esc(ui.skip)}</a>
 
@@ -311,11 +328,15 @@ export function renderApp(c, links) {
           <div class="bar" role="progressbar" aria-label="${esc(L.progressLabel)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="bar-fill" id="loader-fill"></span></div>
           <span id="loader-pct">0%</span>
         </div>
-        <ul class="loader-files" aria-label="${esc(L.filesLabel)}"></ul>
-        <div class="loader-tip">
-          <p class="kicker">${esc(L.tipLabel)}</p>
-          <p class="loader-tip-text" aria-live="polite" data-tips="${esc(JSON.stringify(L.tips))}">${esc(L.tips[0])}</p>
-          <button type="button" class="btn btn-small" data-next-tip>${esc(L.nextTip)}</button>
+        <ul class="loader-files" aria-label="${esc(L.filesLabel)}"><li>${esc(L.firstFile)}</li></ul>
+        <div class="quiz">
+          <p class="quiz-head"><span class="kicker">${esc(Q.kicker)}</span> <span class="quiz-score" role="status"></span></p>
+          <p class="quiz-q" id="quiz-q">${esc(q0.q)}</p>
+          <div class="quiz-opts" role="group" aria-labelledby="quiz-q">
+            ${q0.options.map((o, i) => `<button type="button" class="quiz-opt" data-i="${i}">${esc(o)}</button>`).join('')}
+          </div>
+          <p class="quiz-why" aria-live="polite"></p>
+          <button type="button" class="btn btn-small" data-quiz-next hidden>${esc(Q.next)}</button>
         </div>
         <p class="loader-play meta"><span>${esc(L.play)}</span> <span class="loader-released" data-template="${esc(L.released)}"></span></p>
         <div class="loader-slow" hidden>

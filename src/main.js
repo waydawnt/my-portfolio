@@ -347,7 +347,7 @@ function setToggleLabel() {
 function enterClassic(remember = true) {
   const keep = current;
   is3D = false;
-  doc.classList.remove('mode-3d', 'is-intro');
+  doc.classList.remove('mode-3d', 'is-intro', 'preboot');
   world?.stop();
   sceneUI.close();
   terminal.close();
@@ -430,10 +430,15 @@ if ('ResizeObserver' in window) new ResizeObserver(() => { if (is3D) { measure()
 
 syncCount();
 initPaths({ content, onSelection: () => { groups.forEach((fs) => syncGroup(fs)); syncCount(); } });
-const wantClassic = params.has('classic') || (store.get('view') === 'classic' && !params.has('3d'));
+// The boot script in <head> may already have shown the loader, or (if this file was very slow to
+// arrive) already sent the visitor to Classic view: respect that rather than flipping back to 3D.
+clearTimeout(window.__bootTimer);
+const bootClassic = window.__bootClassic;
+const wantClassic = bootClassic || params.has('classic') || (store.get('view') === 'classic' && !params.has('3d'));
 if (wantClassic || !hasWebGL()) {
   if (!hasWebGL()) toggle.hidden = true;
-  enterClassic(false);
+  enterClassic(bootClassic === 'click');
+  if (bootClassic === 'timeout') loader.notifyGaveUp();
 } else {
   // The prompt is a one-time gag: once per browser session, never on later page loads.
   let seen = false;

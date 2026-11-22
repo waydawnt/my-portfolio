@@ -38,17 +38,70 @@
       "filesLabel": "Extracted files",
       "firstFile": "setup/wizard.html",
       "engineFile": "engine/three.js",
-      "tipLabel": "Did you know?",
-      "nextTip": "Next tip",
-      "tips": [
-        "I started learning to code at 17, because I wanted to make my own video games.",
-        "Seven pale blue lanterns are hidden in the sky. Find all of them for a secret message.",
-        "I studied animation (BSc, CGPA 9.24) to bring my game ideas to life.",
-        "Click the retro monitor to open a PowerShell terminal that reads this portfolio.",
-        "I have been learning Japanese since 2018, after getting into anime and films.",
-        "You can click or tap the objects in the scene, and drag sideways to look around."
-      ],
-      "play": "While you wait, tap the lanterns to let them go.",
+      "quiz": {
+        "kicker": "Packaging quiz while you wait",
+        "score": "{n} of {total} correct",
+        "correct": "Correct.",
+        "wrong": "Not quite.",
+        "next": "Next question",
+        "questions": [
+          {
+            "q": "Which msiexec switch installs a package silently, with no UI at all?",
+            "options": ["/qb", "/qn", "/passive"],
+            "answer": 1,
+            "why": "/qn shows no UI. /qb shows a basic progress bar, and /passive shows progress without any prompts."
+          },
+          {
+            "q": "An install returns exit code 3010. What does it mean?",
+            "options": ["The install failed", "The user cancelled it", "Success, but a restart is required"],
+            "answer": 2,
+            "why": "3010 is ERROR_SUCCESS_REBOOT_REQUIRED. Deployment tools should count it as a success and schedule the restart."
+          },
+          {
+            "q": "Which file customises an MSI without changing the original package?",
+            "options": [".mst", ".msp", ".msm"],
+            "answer": 0,
+            "why": ".mst is a transform, applied with TRANSFORMS=. .msp is a patch, and .msm is a merge module."
+          },
+          {
+            "q": "Which option writes a verbose install log?",
+            "options": ["/v install.log", "/l*v install.log", "/debug install.log"],
+            "answer": 1,
+            "why": "/l*v logs everything, verbosely. It is the first place to look when an install fails."
+          },
+          {
+            "q": "Exit code 1603 means…",
+            "options": ["A fatal error during installation", "Another install is already running", "The package was not found"],
+            "answer": 0,
+            "why": "1603 is a generic fatal error; the verbose log shows which action failed. 1618 means another install is already in progress."
+          },
+          {
+            "q": "Which switch stops the machine from restarting after the install?",
+            "options": ["/noreboot", "/stay", "/norestart"],
+            "answer": 2,
+            "why": "/norestart suppresses the restart. Setting the property REBOOT=ReallySuppress does the same."
+          },
+          {
+            "q": "Which GUID stays the same across versions, so a new version can find and upgrade the old one?",
+            "options": ["ProductCode", "UpgradeCode", "PackageCode"],
+            "answer": 1,
+            "why": "The UpgradeCode is shared by a product family. The ProductCode changes with a major upgrade, and the PackageCode with every build."
+          },
+          {
+            "q": "Which msiexec switch removes an installed product?",
+            "options": ["/x", "/d", "/r"],
+            "answer": 0,
+            "why": "msiexec /x, followed by the .msi or its ProductCode, uninstalls the product."
+          },
+          {
+            "q": "Which switch creates an administrative install: the files extracted to a share?",
+            "options": ["/i", "/a", "/e"],
+            "answer": 1,
+            "why": "/a creates an administrative image that clients can install from. /i is a normal install."
+          }
+        ]
+      },
+      "play": "Tap the lanterns to let them go.",
       "released": "{n} released",
       "slow": "This is taking longer than usual. Your connection may be slow.",
       "classic": "Open Classic view instead",
@@ -109,11 +162,11 @@
       "terms": [
         {
           "title": "Origin",
-          "text": "I started learning to code at 17, because I wanted to make my own video games."
+          "text": "I have been programming since I was 17, starting with game development."
         },
         {
           "title": "Animation",
-          "text": "I studied animation to bring those game ideas to life: BSc Animation at Fergusson College, Pune, with a CGPA of 9.24."
+          "text": "I studied animation to bring my game ideas to life: BSc Animation at Fergusson College, Pune, with a CGPA of 9.24."
         },
         {
           "title": "Engineering",
@@ -611,7 +664,7 @@
         "id": "monitor",
         "step": "license",
         "title": "Retro monitor",
-        "text": "I started learning to code at 17, because I wanted to make my own video games.",
+        "text": "I have been programming since I was 17, starting with game development.",
         "button": "Open PowerShell terminal (retro monitor)"
       },
       {

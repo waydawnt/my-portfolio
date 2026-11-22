@@ -1,19 +1,21 @@
 // The "Extracting Vedant Setup.exe" window shown while the 3D scene loads.
-// It lists the real files as they arrive, rotates tips, lets visitors release lanterns while they wait,
+// It lists the real files as they arrive, runs a short msiexec quiz, lets visitors release lanterns,
 // and after a few seconds offers a way out to Classic view, so nobody is ever stuck on it.
+// The window is already on screen before this runs (html.preboot, see the boot script in render.js);
+// show() takes it over without a visible jump.
 import gsap from 'gsap';
 
-const SLOW_AFTER_MS = 4500;
+const SLOW_AFTER_MS = 4500; // from navigation start, same as the boot script
 
 export function initLoader({ content, reduce, hideOverlay, onClassic }) {
   const L = content.ui.loader;
+  const doc = document.documentElement;
   const el = document.getElementById('loader');
   const $ = (s) => el.querySelector(s);
   const fill = $('#loader-fill');
   const bar = $('.bar');
   const pct = $('#loader-pct');
   const files = $('.loader-files');
-  const tipText = $('.loader-tip-text');
   const slow = $('.loader-slow');
   const field = $('.lantern-field');
   const released = $('.loader-released');
@@ -24,17 +26,87 @@ export function initLoader({ content, reduce, hideOverlay, onClassic }) {
   let slowTimer = 0;
   let spawnTimer = 0;
   let count = 0;
-  let tip = 0;
   let lastV = 0;
 
-  // ---------- tips ----------
-  $('[data-next-tip]').addEventListener('click', () => {
-    tip = (tip + 1) % L.tips.length;
-    tipText.textContent = L.tips[tip];
-  });
-
-  // ---------- way out ----------
   $('[data-loader-classic]').addEventListener('click', () => onClassic());
+
+  // ---------- quiz ----------
+  {
+    const Q = L.quiz;
+    const qEl = $('.quiz-q');
+    const opts = $('.quiz-opts');
+    const why = $('.quiz-why');
+    const next = $('[data-quiz-next]');
+    const scoreEl = $('.quiz-score');
+    let order; // set below; question 0 is already in the HTML
+    let pos = 0;
+    let right = 0;
+    let asked = 0;
+
+    const shuffled = () => {
+      const a = Q.questions.map((_, i) => i);
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    function render(qi) {
+      const item = Q.questions[qi];
+      qEl.textContent = item.q;
+      opts.replaceChildren(
+        ...item.options.map((o, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'quiz-opt';
+          b.dataset.i = i;
+          b.textContent = o;
+          return b;
+        })
+      );
+      why.textContent = '';
+      why.className = 'quiz-why';
+      next.hidden = true;
+    }
+
+    opts.addEventListener('click', (e) => {
+      const b = e.target.closest('.quiz-opt');
+      if (!b || b.disabled) return;
+      const item = Q.questions[order[pos]];
+      const ok = Number(b.dataset.i) === item.answer;
+      asked++;
+      if (ok) right++;
+      opts.querySelectorAll('.quiz-opt').forEach((o) => {
+        o.disabled = true;
+        if (Number(o.dataset.i) === item.answer) o.classList.add('is-right');
+      });
+      if (!ok) b.classList.add('is-wrong');
+      why.className = `quiz-why ${ok ? 'is-right' : 'is-wrong'}`;
+      const verdict = document.createElement('strong');
+      verdict.textContent = ok ? Q.correct : Q.wrong;
+      why.replaceChildren(verdict, ` ${item.why}`);
+      scoreEl.textContent = Q.score.replace('{n}', right).replace('{total}', asked);
+      next.hidden = false;
+      next.focus({ preventScroll: true });
+    });
+
+    next.addEventListener('click', () => {
+      pos++;
+      if (pos >= order.length) {
+        // A fresh order each round, never repeating the question just asked.
+        const last = order[order.length - 1];
+        order = shuffled();
+        if (order[0] === last) order.push(order.shift());
+        pos = 0;
+      }
+      render(order[pos]);
+      opts.querySelector('.quiz-opt')?.focus({ preventScroll: true });
+    });
+
+    // After the first question, continue in a random order.
+    order = [0, ...shuffled().filter((i) => i !== 0)];
+  }
 
   // ---------- lanterns to release while waiting ----------
   if (reduce) play.hidden = true;
@@ -55,6 +127,7 @@ export function initLoader({ content, reduce, hideOverlay, onClassic }) {
     field.appendChild(b);
   }
 
+  // ---------- progress ----------
   function setProgress(v, { duration = 0.35 } = {}) {
     v = Math.max(lastV, v); // never go backwards
     lastV = v;
@@ -78,7 +151,7 @@ export function initLoader({ content, reduce, hideOverlay, onClassic }) {
     const li = document.createElement('li');
     li.textContent = name;
     files.appendChild(li);
-    while (files.childElementCount > 4) files.firstElementChild.remove();
+    while (files.childElementCount > 3) files.firstElementChild.remove();
   }
 
   function stop() {
@@ -91,10 +164,20 @@ export function initLoader({ content, reduce, hideOverlay, onClassic }) {
     show() {
       if (shown) return;
       shown = true;
+      if (doc.classList.contains('preboot')) {
+        // Carry on from where the CSS-only bar got to, then hand over from CSS to JS.
+        const m = getComputedStyle(fill).transform.match(/matrix\(([^,]+)/);
+        const s = m ? Number(m[1]) : 0;
+        el.hidden = false;
+        doc.classList.remove('preboot');
+        gsap.set(fill, { scaleX: s });
+        lastV = Math.max(lastV, s);
+        showPct();
+      }
       el.hidden = false;
-      slow.hidden = true;
-      if (!files.childElementCount) addFile(L.firstFile);
-      slowTimer = setTimeout(() => { slow.hidden = false; }, SLOW_AFTER_MS);
+      const wait = SLOW_AFTER_MS - performance.now();
+      if (wait <= 0) slow.hidden = false;
+      else if (slow.hidden) slowTimer = setTimeout(() => { slow.hidden = false; }, wait);
       if (!reduce) {
         spawn();
         spawnTimer = setInterval(spawn, 1100);
@@ -116,6 +199,7 @@ export function initLoader({ content, reduce, hideOverlay, onClassic }) {
     reset() {
       stop();
       shown = false;
+      doc.classList.remove('preboot');
       el.hidden = true;
       field.replaceChildren();
     },
