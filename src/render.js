@@ -35,14 +35,14 @@ function programIcon(item) {
 // Runs before the first paint. main.js is a module script that can take seconds to arrive on a slow
 // network, and until then the page is plain Classic view, so 3D visitors would see Classic flash before
 // the loader. This picks the view up front (same rules as main.js) and shows the loader straight away
-// (CSS: html.preboot). If main.js never arrives, the escape button and a 25s timeout still lead to
+// (CSS: html.preboot). If main.js never arrives, the escape button and a 40s timeout still lead to
 // Classic view; main.js reads window.__bootClassic and respects it.
 const BOOT_SCRIPT = `<script>(function(){var d=document.documentElement,q=location.search,w=window;` +
   `if(/[?&]classic\\b/.test(q)||!w.WebGLRenderingContext)return;` +
   `try{if(localStorage.getItem('view')==='classic'&&!/[?&]3d\\b/.test(q))return}catch(e){}` +
   `d.classList.add('mode-3d','is-intro','preboot');` +
   `function out(why){if(!d.classList.contains('preboot'))return;d.classList.remove('mode-3d','is-intro','preboot');w.__bootClassic=why}` +
-  `w.__bootTimer=setTimeout(function(){out('timeout')},25000);` +
+  `w.__bootTimer=setTimeout(function(){out('timeout')},40000);` +
   `document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('[data-loader-classic]'))out('click')});` +
   `setTimeout(function(){var s=d.classList.contains('preboot')&&document.querySelector('.loader-slow');if(s)s.hidden=false},4500)})()</script>`;
 

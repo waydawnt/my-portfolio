@@ -311,7 +311,7 @@ const loader = initLoader({ content, reduce, hideOverlay, onClassic: () => enter
 // ---------------------------------------------------------------- 3D world loading
 // If 3D still is not ready after this long, show Classic view instead (the load keeps going in the
 // background, so switching back to 3D later picks it up where it left off).
-const GIVE_UP_MS = 20000;
+const GIVE_UP_MS = 40000;
 let worldLoad = null;
 let loadTicket = 0;
 
