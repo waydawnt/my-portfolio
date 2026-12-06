@@ -41,7 +41,7 @@ function preloadScene() {
         );
         if (!chunk) return html;
         const js = [chunk.fileName, ...chunk.imports].map((f) => base + f);
-        const glb = ['box', 'lantern', 'monitor'].map((n) => `${base}models/${n}.glb`); // = `first` in world.js
+        const glb = [`${base}models/room.glb`, `${base}models/paddies.json`, `${base}models/trees.json`]; // fetched first thing in world.js
         const script =
           // `preboot` is set by the boot script in render.js when this visit will open in 3D.
           `<script>(function(){if(!document.documentElement.classList.contains('preboot'))return;` +
