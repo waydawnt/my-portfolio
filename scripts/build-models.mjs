@@ -9,7 +9,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { meshopt, dedup, prune } from '@gltf-transform/functions';
+import { meshopt, dedup, prune, weld, textureCompress } from '@gltf-transform/functions';
+import sharp from 'sharp';
 import { MeshoptEncoder } from 'meshoptimizer';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,20 +47,39 @@ await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 
 let total = 0;
-for (const f of readdirSync(src).filter((n) => n.endsWith('.glb'))) {
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+for (const f of readdirSync(src).filter((n) => n.endsWith('.glb') && (!only || n === only))) {
   const doc = await io.read(join(src, f));
   // Keep node names and hierarchy intact (lid, door, flag, screens are animated by name).
   // Quantization folds an offset and scale into the transform of the node holding each mesh, which
   // moves that node's pivot (the box lid then swings around its centre instead of its hinge). It
   // leaves parent nodes alone, so give every mesh its own child node and let that one absorb it.
-  // The child keeps the name as a prefix, so name checks like /_Screen/ in models.js still match.
+  // The child keeps the name as a prefix, so name checks like /_Screen/ still match.
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh();
     if (!mesh) continue;
     node.addChild(doc.createNode(`${node.getName()}_geo`).setMesh(mesh));
     node.setMesh(null);
   }
-  await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'high', quantizeColor: 8 }));
+  if (f === 'room.glb') {
+    // Smooth normals stay (bevels and round things are shaded smoothly). UVs are only needed where a
+    // texture is drawn: textured materials, the live screens and the bamboo blind.
+    for (const mesh of doc.getRoot().listMeshes()) {
+      const named = /_Screen|Sudare/.test(mesh.getName());
+      for (const prim of mesh.listPrimitives()) {
+        const textured = Boolean(prim.getMaterial()?.getBaseColorTexture());
+        if (!named && !textured) prim.setAttribute('TEXCOORD_0', null);
+      }
+    }
+    await doc.transform(weld());
+    // Poly Haven textures: 1K WebP is plenty for a room seen from one spot
+    // indoors (seen up close) at 1K, outdoor ground and stone at 512
+    await doc.transform(
+      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 78, pattern: /stone|grass|soil|gravel|roof|bark/ }),
+      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80, pattern: /tatami|hinoki|cedar_planks|plaster/ }),
+    );
+  }
+  await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: false }), meshopt({ encoder: MeshoptEncoder, level: 'high', quantizeColor: 8 }));
   await io.write(join(out, f), doc);
   const a = statSync(join(src, f)).size;
   const b = statSync(join(out, f)).size;

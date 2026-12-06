@@ -1,377 +1,773 @@
-// Night sky, drifting lanterns, camera rig and render loop.
+// The summer room: loads room.glb, lights it for any time of day, and runs everything that moves.
+// Coordinates: three.js world space. Blender (x, y, z) arrives as (x, z, -y): out of the room is -Z.
 import * as THREE from 'three';
-import gsap from 'gsap';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { manager, loadModel, glowTexture } from './models.js';
-import { buildStations, dirVec } from './stations.js';
-import { createInteraction } from './interact.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { createSky } from './sky.js';
+import { createRice } from './rice.js';
+import { createScreens } from './screens.js';
+import { createLife } from './life.js';
+import { createWind } from './wind.js';
+import { createSway } from './sway.js';
+import { createCalendarTexture, createClockFaceTexture } from './calendar.js';
+import { createFanRibbons } from './ribbons.js';
 
-const FOV = 38;
+const BASE = import.meta.env.BASE_URL;
 
-export async function createWorld({ canvas, low, reduce, labels, onProgress }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, low ? 1.25 : 1.75);
-  renderer.setPixelRatio(pixelRatio);
+// ---------------------------------------------------------------- time of day keys (day, golden hour, night)
+const COLS = {
+  skyTop: ['#1d6be0', '#3c4a9e', '#050a24'],
+  skyMid: ['#56a6f2', '#d48a9c', '#121a48'],
+  skyHor: ['#d6f0fb', '#ffb877', '#2a2e66'],
+  fog: ['#cde7f4', '#f2b48e', '#1a2150'],
+  sun: ['#fff0d4', '#ffa85c', '#a9bcff'],
+  sunGlowCol: ['#fff5dc', '#ffb070', '#000000'],
+  hemiSky: ['#d2e7ff', '#ffcaa8', '#3f4f94'],
+  hemiGround: ['#b39a66', '#7f5450', '#161c3a'],
+  cloud: ['#ffffff', '#ffc4a4', '#2f3768'],
+  trainWin: ['#3e5566', '#ffd08a', '#ffd89a'],
+  fillCol: ['#fff1dc', '#ffc9a0', '#ffb070'],
+};
+const NUMS = {
+  sunI: [2.6, 2.0, 0.55],
+  hemiI: [1.7, 1.15, 0.7],
+  sunGlow: [1, 1.3, 0],
+  sunDisc: [1, 1, 0],
+  exposure: [1.0, 0.97, 1.0],
+  glow: [0.0, 0.35, 1.0],
+  stars: [0, 0.05, 1],
+  night: [0, 0.1, 1],
+  lamp: [0, 0.35, 1],
+  wind: [1, 0.75, 0.55],
+  trainWinI: [1, 1.4, 1.9],
+  fillI: [1.0, 0.65, 0.3],
+};
+const SUN_DIRS = [new THREE.Vector3(-0.5, 0.6, -0.62), new THREE.Vector3(-0.8, 0.16, -0.58), new THREE.Vector3(0.38, 0.8, -0.46)];
+
+const cache = {};
+function col(key, i) {
+  return (cache[key + i] ??= new THREE.Color(COLS[key][i]));
+}
+function sample(t) {
+  const seg = t < 0.5 ? 0 : 1;
+  const k = THREE.MathUtils.smoothstep(seg === 0 ? t * 2 : t * 2 - 1, 0, 1);
+  const p = {};
+  for (const key in COLS) p[key] = col(key, seg).clone().lerp(col(key, seg + 1), k);
+  for (const key in NUMS) p[key] = THREE.MathUtils.lerp(NUMS[key][seg], NUMS[key][seg + 1], k);
+  p.sunDir = SUN_DIRS[seg].clone().lerp(SUN_DIRS[seg + 1], k).normalize();
+  p.sunGlowCol = p.sunGlowCol.clone();
+  p.skyMid = p.skyMid;
+  return p;
+}
+
+// ---------------------------------------------------------------- toon gradient: soft cel shading
+function gradientMap() {
+  const tones = [0.5, 0.66, 0.82, 0.94, 1.0];
+  const data = new Uint8Array(tones.length * 4);
+  tones.forEach((v, i) => data.set([v * 255, v * 255, v * 255, 255], i * 4));
+  const tex = new THREE.DataTexture(data, tones.length, 1, THREE.RGBAFormat);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function isLowTier() {
+  const n = navigator;
+  const weak = (n.hardwareConcurrency && n.hardwareConcurrency <= 4) || (n.deviceMemory && n.deviceMemory <= 4);
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(n.userAgent) || (n.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches);
+  return { mobile, low: Boolean(weak || n.connection?.saveData || /[?&]low\b/.test(location.search)) };
+}
+
+export async function createWorld({ canvas, hotspots, onProgress = () => {}, reduce = false, night = false }) {
+  const tier = isLowTier();
+  const lite = tier.low || tier.mobile;
+
+  // ---------------------------------------------------------------- renderer
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: 'high-performance' });
+  let maxDpr = lite ? 1.5 : 1.75;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, maxDpr));
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x000000, 0.0105);
-  scene.fog.color.setRGB(0.034, 0.03, 0.09); // same as the sky's horizon colour, so the ground melts into it
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 900);
+  scene.fog = new THREE.Fog('#cde7f4', 45, 640);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 4000);
 
-  // ---------- lights: few, no shadows ----------
-  scene.add(new THREE.HemisphereLight(0x8fa6ff, 0x3a2416, 1.15));
-  const moonDir = new THREE.Vector3(0.42, 0.5, -0.76).normalize();
-  const moonLight = new THREE.DirectionalLight(0xb9ccff, 1.3);
-  moonLight.position.copy(moonDir).multiplyScalar(50);
-  scene.add(moonLight, moonLight.target);
-  const key = new THREE.PointLight(0xffb066, 90, 22, 1.8); // warm lantern light, follows the active step
-  scene.add(key);
-  let rim = null;
-  if (!low) {
-    rim = new THREE.PointLight(0x6f8cff, 55, 20, 1.8);
-    scene.add(rim);
-  }
+  // ---------------------------------------------------------------- load
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [gltf, paddies, trees] = await Promise.all([
+    loader.loadAsync(`${BASE}models/room.glb`, (e) => e.total && onProgress(e.loaded / e.total)),
+    fetch(`${BASE}models/paddies.json`).then((r) => r.json()),
+    fetch(`${BASE}models/trees.json`).then((r) => r.json()),
+  ]);
+  const root = gltf.scene;
+  scene.add(root);
 
-  // ---------- sky ----------
-  const sky = new THREE.Group();
-  scene.add(sky);
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(600, 24, 16),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: {},
-      vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `
-        varying vec3 vDir;
-        void main(){
-          float h = vDir.y;
-          vec3 zenith = vec3(0.004, 0.007, 0.030);
-          vec3 mid    = vec3(0.012, 0.020, 0.075);
-          vec3 horizon= vec3(0.034, 0.030, 0.090);
-          vec3 below  = vec3(0.034, 0.030, 0.090);
-          vec3 c = mix(horizon, mid, smoothstep(0.0, 0.30, h));
-          c = mix(c, zenith, smoothstep(0.22, 0.85, h));
-          c = mix(c, below, smoothstep(0.0, -0.35, h));
-          c += vec3(0.16, 0.06, 0.03) * exp(-max(h, 0.0) * 6.0) * 0.2 * smoothstep(0.0, 0.07, h);   // warm lantern haze at the horizon
-          gl_FragColor = vec4(c, 1.0);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-    })
-  );
-  dome.renderOrder = -10;
-  sky.add(dome);
-
-  const starLayers = [];
-  for (let layer = 0; layer < 2; layer++) {
-    const n = low ? 350 : 900;
-    const pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const u = Math.random() * Math.PI * 2;
-      const y = Math.pow(Math.random(), 0.8) * 0.95 + 0.03;
-      const r = Math.sqrt(1 - y * y);
-      pos.set([Math.cos(u) * r * 500, y * 500, Math.sin(u) * r * 500], i * 3);
+  // ---------------------------------------------------------------- materials
+  const grad = gradientMap();
+  // one toon material per glTF material: flat vertex colours ("Palette") or a Poly Haven texture
+  // tinted (and ambient-occluded) by the vertex colours
+  const toonFor = new Map();
+  const toon = (src) => {
+    const key = src?.name || 'Palette';
+    if (!toonFor.has(key)) {
+      const map = src?.map || null;
+      if (map) {
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      }
+      toonFor.set(key, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad, map, name: key }));
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ color: layer ? 0xcfe0ff : 0xfff1dc, size: layer ? 1.6 : 2.3, sizeAttenuation: false, transparent: true, opacity: 0.85, fog: false, depthWrite: false });
-    const pts = new THREE.Points(geo, mat);
-    pts.renderOrder = -9;
-    sky.add(pts);
-    starLayers.push(mat);
-  }
-
-  const moon = new THREE.Mesh(new THREE.CircleGeometry(15, 28), new THREE.MeshBasicMaterial({ color: 0xfff2d8, fog: false, toneMapped: false, depthWrite: false }));
-  moon.material.color.multiplyScalar(1.15);
-  moon.position.copy(moonDir).multiplyScalar(480);
-  moon.lookAt(0, 0, 0);
-  moon.renderOrder = -8;
-  const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0x9fb6ff, transparent: true, opacity: 0.4, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
-  moonHalo.scale.setScalar(150);
-  moonHalo.position.copy(moon.position);
-  moonHalo.renderOrder = -8;
-  sky.add(moon, moonHalo);
-
-  // ---------- ground: a dark, misty plain far below ----------
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(700, 40), new THREE.MeshStandardMaterial({ color: 0x0b1030, roughness: 0.55, metalness: 0.2 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(60, -9, 0);
-  scene.add(ground);
-
-  // ---------- drifting lanterns (one instanced draw call + one points halo) ----------
-  const COUNT = low ? 170 : 340;
-  const lanternGeo = new THREE.CylinderGeometry(0.2, 0.13, 0.44, 6, 1, false);
-  {
-    const p = lanternGeo.attributes.position;
-    const col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) {
-      const k = p.getY(i) < 0 ? 1.0 : 0.62; // brighter near the flame
-      col.set([k, k * 0.86, k * 0.62], i * 3);
+    return toonFor.get(key);
+  };
+  const sway = createSway();
+  const swayMats = new Map();
+  const swayMat = (top, src) => {
+    const key = `${top}:${src?.name}`;
+    if (!swayMats.has(key)) {
+      const m = toon(src).clone();
+      sway.apply(m, top === 'Sunflowers' ? { amp: 0.14, range: 2.0 } : { amp: 0.12, range: 1.6 });
+      swayMats.set(key, m);
     }
-    lanternGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  }
-  const lanterns = new THREE.InstancedMesh(lanternGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), COUNT);
-  lanterns.frustumCulled = false;
-  const L = { x: new Float32Array(COUNT), y: new Float32Array(COUNT), z: new Float32Array(COUNT), sp: new Float32Array(COUNT), ph: new Float32Array(COUNT), am: new Float32Array(COUNT) };
-  const Y0 = -12, YR = 66; // vertical wrap range
-  const dummy = new THREE.Object3D();
-  const tint = new THREE.Color();
-  const haloPos = new Float32Array(COUNT * 3);
-  for (let i = 0; i < COUNT; i++) {
-    L.x[i] = -45 + Math.random() * 215;
-    L.y[i] = Math.random() * YR;
-    // mostly behind the stations, a few beside them, none between camera and subject
-    L.z[i] = -9 - Math.pow(Math.random(), 1.4) * (low ? 48 : 75); // always behind the deepest platform edge
-    L.sp[i] = 0.25 + Math.random() * 0.45;
-    L.ph[i] = Math.random() * 6.28;
-    L.am[i] = 0.3 + Math.random() * 0.9;
-    const s = 0.8 + Math.random() * 1.5;
-    dummy.position.set(L.x[i], Y0 + L.y[i], L.z[i]);
-    dummy.rotation.set((Math.random() - 0.5) * 0.2, Math.random() * 6.28, (Math.random() - 0.5) * 0.2);
-    dummy.scale.setScalar(s);
-    dummy.updateMatrix();
-    lanterns.setMatrixAt(i, dummy.matrix);
-    tint.setHSL(0.055 + Math.random() * 0.05, 1, 0.5 + Math.random() * 0.1).multiplyScalar(1.25);
-    lanterns.setColorAt(i, tint);
-  }
-  scene.add(lanterns);
-  const haloGeo = new THREE.BufferGeometry();
-  haloGeo.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
-  const halos = new THREE.Points(haloGeo, new THREE.PointsMaterial({ map: glowTexture(), color: 0xff9838, size: low ? 5.5 : 4.2, sizeAttenuation: true, transparent: true, opacity: low ? 0.55 : 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
-  halos.frustumCulled = false;
-  scene.add(halos);
+    return swayMats.get(key);
+  };
+  const glowMats = { clouds: null, decor: null, train: null, generic: null };
+  const mk = (opts) => new THREE.MeshBasicMaterial({ vertexColors: true, ...opts });
+  glowMats.clouds = mk({ fog: false });
+  glowMats.decor = mk({ toneMapped: false, side: THREE.DoubleSide });
+  glowMats.train = mk({ toneMapped: false });
+  glowMats.generic = mk({ toneMapped: false });
 
-  function updateLanterns(t) {
-    const m = lanterns.instanceMatrix.array;
-    for (let i = 0; i < COUNT; i++) {
-      const y = Y0 + ((L.y[i] + t * L.sp[i]) % YR);
-      const x = L.x[i] + Math.sin(t * 0.21 + L.ph[i]) * L.am[i];
-      const z = L.z[i] + Math.cos(t * 0.17 + L.ph[i]) * L.am[i] * 0.6;
-      const o = i * 16;
-      m[o + 12] = x; m[o + 13] = y; m[o + 14] = z;
-      const h = i * 3;
-      haloPos[h] = x; haloPos[h + 1] = y; haloPos[h + 2] = z;
+  const hotRoots = new Map(); // node name -> hotspot id
+  for (const h of hotspots) hotRoots.set(h.node, h.id);
+  const hotMats = new Map(); // id -> [materials]
+  const nearShadow = /^(Room|Engawa|Furin|Garden|Foliage|Decor|Hot_|Fan_|Pendant|Sudare|Sunflowers|Street|Pull_)/;
+
+  const ownerOf = (o) => {
+    for (let n = o; n; n = n.parent) if (hotRoots.has(n.name)) return n;
+    return null;
+  };
+
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const name = o.material?.name || '';
+    const top = (() => {
+      let n = o;
+      while (n.parent && n.parent !== root) n = n.parent;
+      return n.name;
+    })();
+    if (/Glow/.test(name)) {
+      if (top === 'Clouds') o.material = glowMats.clouds;
+      else if (top === 'Decor_Glow' || top === 'Pendant_Glow') o.material = glowMats.decor;
+      else if (top === 'Train') o.material = glowMats.train;
+      else o.material = glowMats.generic;
+      o.castShadow = false;
+    } else {
+      const owner = ownerOf(o);
+      if (owner) {
+        const id = hotRoots.get(owner.name);
+        const m = toon(o.material).clone();
+        m.emissive = new THREE.Color(0, 0, 0);
+        o.material = m;
+        if (!hotMats.has(id)) hotMats.set(id, []);
+        hotMats.get(id).push(m);
+      } else {
+        o.material = top === 'Sunflowers' || top === 'Foliage' ? swayMat(top, o.material) : toon(o.material);
+      }
+      o.castShadow = nearShadow.test(top);
+      o.receiveShadow = nearShadow.test(top) || top === 'Fields' || top === 'Railway';
     }
-    lanterns.instanceMatrix.needsUpdate = true;
-    haloGeo.attributes.position.needsUpdate = true;
+    o.frustumCulled = top !== 'Clouds';
+  });
+
+  const node = (n) => root.getObjectByName(n);
+  const train = node('Train');
+  const furin = node('Furin');
+  const fan = node('Fan_Blades');
+  const lid = node('Hot_skills_Lid');
+  const skillItems = [];
+  for (let i = 0; i < 9; i++) {
+    const o = node('Skill_' + i);
+    if (o) skillItems.push({ o, y0: o.position.y });
   }
-  updateLanterns(0);
+  const clouds = node('Clouds');
+  const sudare = node('Sudare');
 
-  // ---------- stations ----------
-  const interact = createInteraction({ camera, reduce, low });
-  const ctx = { scene, low, reduce, labels, hot: interact.add, collected: new Set() };
-  const stations = buildStations(ctx);
-  interact.setStations(stations);
-  const last = stations.length - 1;
-
-  // ---------- post-processing (high tier only) ----------
-  let composer = null;
-  let bloom = null;
-  function makeComposer() {
-    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
-    composer = new EffectComposer(renderer, target);
-    composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.38, 0.7, 0.9);
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
+  // cedar forest: one model in the file, drawn hundreds of times
+  const treeTpl = node('Tree_Cedar');
+  if (treeTpl) {
+    treeTpl.parent.remove(treeTpl);
+    treeTpl.position.set(0, 0, 0);
+    treeTpl.updateMatrixWorld(true);
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const Y = new THREE.Vector3(0, 1, 0);
+    treeTpl.traverse((o) => {
+      if (!o.isMesh) return;
+      const tm = o.material.clone();
+      sway.apply(tm, { amp: 0.32, range: 8 });
+      const inst = new THREE.InstancedMesh(o.geometry, tm, trees.length);
+      trees.forEach(([x, y, z, sc], i) => {
+        q.setFromAxisAngle(Y, (i * 2.399) % (Math.PI * 2));
+        m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sc, sc * (0.9 + ((i * 7) % 5) * 0.06), sc));
+        inst.setMatrixAt(i, m4.multiply(o.matrixWorld));
+      });
+      inst.computeBoundingSphere();
+      scene.add(inst);
+    });
   }
-  if (!low) makeComposer();
 
-  // ---------- camera rig ----------
-  const state = { p: 0, intro: 0 }; // smoothed step progress (0..6) + intro fly-in, driven by GSAP
-  let target = 0;
-  const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
-  let W = 1, H = 1, portrait = false;
-  const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), lookA = new THREE.Vector3();
-  const camPos = new THREE.Vector3();
-  const sph = new THREE.Spherical();
-
-  function stationCam(s, out) {
-    // distance that fits the station into the part of the screen not covered by the panel
-    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const fracW = portrait ? 0.9 : 0.47;
-    const fracH = portrait ? 0.34 : 0.7;
-    const dW = s.halfW / (fracW * tan * camera.aspect);
-    const dH = s.halfH / (fracH * tan);
-    const d = Math.max(dW, dH) * 1.04;
-    return out.copy(s.dir).multiplyScalar(d).add(s.look);
+  // bamboo blind: slats of split bamboo with gaps you can see through, drawn on a canvas
+  if (sudare) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const g = c.getContext('2d');
+    for (let y = 0; y < 256; y += 8) {
+      const v = 180 + Math.floor(Math.random() * 40);
+      g.fillStyle = `rgb(${v + 30},${v + 14},${v - 50})`;
+      g.fillRect(0, y, 256, 5);
+      g.fillStyle = 'rgba(120,90,40,0.35)';
+      for (let k = 0; k < 6; k++) g.fillRect(Math.random() * 256, y, 6, 5); // nodes in the bamboo
+    }
+    g.fillStyle = '#6b4a2a';
+    for (const x of [40, 128, 216]) g.fillRect(x, 0, 3, 256); // the threads that tie the slats
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 1.6);
+    tex.generateMipmaps = false; // mipmaps would blur the gaps shut
+    tex.minFilter = THREE.LinearFilter;
+    const mat = new THREE.MeshToonMaterial({ map: tex, gradientMap: grad, alphaTest: 0.5, side: THREE.DoubleSide });
+    sudare.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.geometry.attributes.position.count === 4) {
+        // planar UVs across the quad (the exporter drops UVs no glTF material uses)
+        const pos = o.geometry.attributes.position;
+        o.geometry.computeBoundingBox();
+        const bb = o.geometry.boundingBox;
+        const uv = new Float32Array(pos.count * 2);
+        for (let i = 0; i < pos.count; i++) {
+          uv[i * 2] = (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x);
+          uv[i * 2 + 1] = (pos.getY(i) - bb.min.y) / (bb.max.y - bb.min.y);
+        }
+        o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        o.material = mat;
+        o.customDepthMaterial = new THREE.MeshDepthMaterial({ map: tex, alphaTest: 0.5, depthPacking: THREE.RGBADepthPacking });
+      }
+      o.castShadow = true;
+    });
   }
+
+  // painted flat things on the wall (UVs made here, from the quad's own shape; the wall faces -x)
+  const paintQuad = (name, texture, alphaTest = 0) => {
+    const n = node(name);
+    if (!n) return;
+    n.traverse((o) => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position;
+      o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox;
+      const uv = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        uv[i * 2] = (pos.getZ(i) - bb.min.z) / (bb.max.z - bb.min.z);
+        uv[i * 2 + 1] = (pos.getY(i) - bb.min.y) / (bb.max.y - bb.min.y);
+      }
+      o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      o.material = new THREE.MeshToonMaterial({ map: texture, gradientMap: grad, alphaTest });
+      o.castShadow = false;
+      o.receiveShadow = true;
+    });
+  };
+  paintQuad('Calendar', createCalendarTexture());
+  paintQuad('Clock_Face', createClockFaceTexture(), 0.5);
+  const clock = { hour: node('Clock_Hour'), minute: node('Clock_Minute'), second: node('Clock_Second'), pend: node('Clock_Pendulum') };
+
+  // the lamp's pull string is a switch: a bigger invisible shape around it makes it easy to hit
+  const cord = node('Pull_cord');
+  let cordProxy = null;
+  const cordBaseY = cord ? cord.position.y : 0;
+  const cordMats = [];
+  if (cord) {
+    cordProxy = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    cordProxy.position.y = -0.33;
+    cord.add(cordProxy);
+    // at night the string and knob pick up a warm glow from the lamp so they stay visible
+    cord.traverse((o) => {
+      if (o.isMesh) {
+        o.material = o.material.clone();
+        o.material.emissive = new THREE.Color(0, 0, 0);
+        cordMats.push(o.material);
+      }
+    });
+  }
+
+  // airflow streamers on the fan
+  const ribbons = fan ? createFanRibbons(scene, fan) : null;
+
+  // ---------------------------------------------------------------- lights
+  // fill from behind the camera: the soft bounce that keeps an anime room bright and warm
+  const fill = new THREE.DirectionalLight('#fff1dc', 0.7);
+  fill.position.set(0.5, 2.2, 4);
+  fill.target.position.set(0, 0.6, -2);
+  scene.add(fill, fill.target);
+  const hemi = new THREE.HemisphereLight('#d2e7ff', '#b39a66', 1.2);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight('#fff0d4', 2.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 90 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  sun.target.position.set(0, 0, -3);
+  scene.add(sun, sun.target);
+  const lamp = new THREE.PointLight('#ffb36a', 0, 7, 1.6);
+  lamp.position.set(-1.5, 0.85, 0.25);
+  // a monitor and a TV light what is in front of them: soft cones, not points
+  const spill = (name, color, aim) => {
+    const n = node(name);
+    const pos = n ? n.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
+    const l = new THREE.SpotLight(color, 0, 3.4, 1.0, 1, 1.6);
+    l.position.copy(pos).z += 0.02;
+    l.target.position.copy(pos).add(aim);
+    scene.add(l, l.target);
+    return { l, pos };
+  };
+  const pcSpill = spill('Hot_work_Screen', '#9fd0ff', new THREE.Vector3(-0.1, -0.5, 1.4));
+  const tvSpill = spill('Hot_games_Screen', '#ff9aa8', new THREE.Vector3(0.2, -0.45, 1.4));
+  const deskGlow = pcSpill.l;
+  const tvGlow = tvSpill.l;
+  const vendLight = new THREE.PointLight('#cfe9ff', 0, 7, 1.8);
+  vendLight.position.set(-2.4, 1.2, -9.6);
+  // the Showa ceiling lamp lights the whole room at night
+  const ceilLight = new THREE.PointLight('#ffe2b0', 0, 6, 2);
+  ceilLight.position.set(0, 2.05, -0.25);
+  scene.add(lamp, vendLight, ceilLight);
+
+  const sky = createSky(scene);
+  const rice = createRice(scene, paddies, { count: lite ? 12000 : 34000, gradientMap: grad });
+  const screens = createScreens(root);
+  const life = createLife(scene, { reduce });
+  const smokeNode = node('Smoke_Source');
+  if (smokeNode) life.setSource(smokeNode.getWorldPosition(new THREE.Vector3()));
+  const wind = createWind(scene, { reduce });
+
+  // soft glow sprites for the things that light up at night (no post-processing: it is not
+  // reliable on every GPU, and sprites are cheap)
+  const halo = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,0.9)');
+    grd.addColorStop(0.3, 'rgba(255,255,255,0.35)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  // soft rectangle for the screens (so the glow has the screen's shape)
+  const rectHalo = (() => {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 96;
+    const g = c.getContext('2d');
+    g.shadowColor = '#fff';
+    g.shadowBlur = 26;
+    g.shadowOffsetX = 1000;
+    g.fillStyle = '#fff';
+    g.fillRect(34 - 1000, 28, 60, 40);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const mkGlow = (map, p, w, h, c, op = 0.85) => {
+    // depthTest off: a glow cut by the monitor's own body draws a hard diagonal edge
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: c, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+    sp.position.copy(p);
+    sp.scale.set(w, h, 1);
+    sp.renderOrder = 8;
+    sp.userData.op = op;
+    scene.add(sp);
+    return sp;
+  };
+  const glows = [
+    mkGlow(halo, new THREE.Vector3(-1.5, 0.79, -0.3), 1.1, 1.1, '#ffb36a'),      // paper lamp
+    mkGlow(halo, new THREE.Vector3(-2.5, 1.2, -9.8), 2.6, 2.6, '#cfe9ff'),       // vending machine
+    mkGlow(rectHalo, pcSpill.pos.clone().add(new THREE.Vector3(0, 0, 0.03)), 0.62, 0.47, '#8fc8ff', 0.7),  // PC screen
+    mkGlow(rectHalo, tvSpill.pos.clone().add(new THREE.Vector3(0, 0, 0.03)), 0.8, 0.6, '#ff8fa0', 0.7),    // TV screen
+  ];
+  const lampGlow = mkGlow(halo, new THREE.Vector3(0, 2.2, -0.25), 1.5, 1.5, '#ffd9a0', 0.6); // ceiling lamp
+  glows.push(lampGlow);
+
+  // ---------------------------------------------------------------- time of day
+  let tod = night ? 1 : 0;
+  let todFrom = tod, todTo = tod, todStart = 0, todDur = 1;
+  function applyTime(t) {
+    const p = sample(t);
+    sky.set(p);
+    scene.fog.color.copy(p.fog);
+    renderer.toneMappingExposure = p.exposure;
+    hemi.color.copy(p.hemiSky);
+    hemi.groundColor.copy(p.hemiGround);
+    hemi.intensity = p.hemiI;
+    sun.color.copy(p.sun);
+    sun.intensity = p.sunI;
+    sun.position.copy(sun.target.position).addScaledVector(p.sunDir, 40);
+    glowMats.clouds.color.copy(p.cloud);
+    glowMats.decor.color.setScalar(0.75 + p.glow * 0.9);
+    glowMats.train.color.copy(p.trainWin).multiplyScalar(p.trainWinI);
+    fill.intensity = p.fillI;
+    fill.color.copy(p.fillCol);
+    lamp.intensity = p.lamp * 2.4;
+    for (const m of cordMats) m.emissive.setRGB(0.55, 0.38, 0.2).multiplyScalar(p.lamp);
+    ceilLight.intensity = p.lamp * 0.9;
+    deskGlow.intensity = p.lamp * 2.0;
+    tvGlow.intensity = p.lamp * 1.8;
+    vendLight.intensity = p.lamp * 5;
+    for (const g of glows) g.material.opacity = p.lamp * g.userData.op;
+    life.setTime(p);
+    current = p;
+  }
+  let current = null;
+  applyTime(tod);
+
+  // ---------------------------------------------------------------- camera rig
+  const BASE_POS = new THREE.Vector3(0, 1.37, 1.6);
+  const BASE_LOOK = new THREE.Vector3(0, 1.22, -10);
+  const camPos = BASE_POS.clone();
+  const camLook = BASE_LOOK.clone();
+  const goalPos = BASE_POS.clone();
+  const goalLook = BASE_LOOK.clone();
+  let yaw = 0, yawGoal = 0; // drag to look around (touch)
+  const pointer = new THREE.Vector2(0, 0);
+  const fwd = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
+  const pointerSmooth = new THREE.Vector2(0, 0);
+  let focusId = null;
+
+  // anchors for markers / focus: the top centre of each hot object's bounds
+  const anchors = new Map();
+  const box = new THREE.Box3();
+  for (const [name, id] of hotRoots) {
+    const n = node(name);
+    if (!n || name === 'Train') continue;
+    box.setFromObject(n);
+    anchors.set(id, new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.06, (box.min.z + box.max.z) / 2));
+  }
+  const trainAnchor = new THREE.Vector3();
+  const lanternAnchor = new THREE.Vector3(-14, 16, -120);
+  const anchorOf = (id) => {
+    if (id === 'journey') return trainAnchor.set(THREE.MathUtils.clamp(train.position.x, -10, 10), 4.5, train.position.z);
+    if (id === 'wishes') return lanternAnchor;
+    return anchors.get(id);
+  };
 
   function resize() {
-    W = canvas.clientWidth || window.innerWidth;
-    H = canvas.clientHeight || window.innerHeight;
-    portrait = W < 761;
-    renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(W, H, false);
-    camera.aspect = W / H;
-    // phones look more level, so more lantern sky shows in the narrow band above the panel
-    for (const s of stations) s.dir.copy(dirVec(s.yaw, portrait ? s.pitch * 0.45 : s.pitch));
-    // keep the subject clear of the panel: to the right on desktop, in the top band on phones
-    if (portrait) camera.setViewOffset(W, H, 0, H * 0.27, W, H);
-    else camera.setViewOffset(W, H, -W * 0.235, -H * 0.01, W, H);
+    const w = canvas.clientWidth || innerWidth;
+    const h = canvas.clientHeight || innerHeight;
+    renderer.setSize(w, h, false);
+    const aspect = w / h;
+    camera.aspect = aspect;
+    const hf = THREE.MathUtils.degToRad(80);
+    let vf = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hf / 2) / aspect));
+    camera.fov = THREE.MathUtils.clamp(vf, 42, aspect < 1 ? 78 : 70);
     camera.updateProjectionMatrix();
-    if (composer) {
-      composer.setPixelRatio(pixelRatio);
-      composer.setSize(W, H);
+    pxScale = renderer.getPixelRatio() * (h / 900);
+  }
+  let pxScale = 1;
+  resize();
+  addEventListener('resize', resize);
+
+  // ---------------------------------------------------------------- picking
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const pickables = [...hotRoots.keys()].map(node).filter(Boolean);
+  pickables.push(life.lanterns);
+  if (cordProxy) pickables.push(cordProxy);
+  const listeners = { hover: [], pick: [], frame: [], chime: [], train: [], gust: [] };
+  const emit = (e, ...a) => listeners[e].forEach((f) => f(...a));
+
+  function pickAt(x, y) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(pickables, true);
+    for (const h of hits) {
+      if (h.object === cordProxy) return 'cord';
+      if (h.object === life.lanterns) {
+        if (current.night > 0.5) return 'wishes';
+        continue;
+      }
+      const owner = ownerOf(h.object);
+      if (owner) return hotRoots.get(owner.name);
     }
+    return null;
   }
 
-  function updateCamera() {
-    const p = THREE.MathUtils.clamp(state.p, 0, last);
-    const a = Math.min(Math.floor(p), last - 1);
-    const f = p - a;
-    const e = f * f * (3 - 2 * f);
-    const A = stations[a], B = stations[a + 1];
-    stationCam(A, tmpA);
-    stationCam(B, tmpB);
-    camPos.lerpVectors(tmpA, tmpB, e);
-    camPos.y += Math.sin(f * Math.PI) * 1.6; // gentle swoop between steps
-    camPos.y += state.intro * 7;
-    camPos.z += state.intro * 15;
-    lookA.lerpVectors(A.look, B.look, e);
-    if (interact.look.yaw || interact.look.pitch) {
-      // drag-to-look: orbit a little around the subject, within fixed limits
-      sph.setFromVector3(tmpA.copy(camPos).sub(lookA));
-      sph.theta += interact.look.yaw;
-      sph.phi = THREE.MathUtils.clamp(sph.phi - interact.look.pitch, 0.75, 1.56);
-      camPos.setFromSpherical(sph).add(lookA);
+  let hoverId = null;
+  let down = null;
+  let lastMove = null;
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') {
+      pointer.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+      lastMove = e;
     }
-    mouse.sx += (mouse.x - mouse.sx) * 0.05;
-    mouse.sy += (mouse.y - mouse.sy) * 0.05;
-    camera.position.copy(camPos);
-    camera.position.x += mouse.sx * 0.35;
-    camera.position.y += -mouse.sy * 0.2;
-    camera.lookAt(lookA);
-    sky.position.copy(camera.position);
-    key.position.lerpVectors(A.light, B.light, e);
-    if (rim) rim.position.lerpVectors(A.look, B.look, e).add(tmpA.set(3.2, 1.6, -3.4));
-
-    for (const s of stations) {
-      const near = Math.abs(s.index - p) < 1.35;
-      if (near && !s.built) s.build();
-      s.group.visible = near;
+    if (down && e.pointerType !== 'mouse') {
+      const dx = (e.clientX - down.x) / innerWidth;
+      yawGoal = THREE.MathUtils.clamp(down.yaw + dx * 1.6, -0.55, 0.55);
+      if (Math.abs(e.clientX - down.x) > 8) down.moved = true;
     }
-  }
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY, yaw: yawGoal, moved: false };
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (down && !down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10) {
+      const id = pickAt(e.clientX, e.clientY);
+      if (id === 'cord') cordPull = 0.0001;
+      emit('pick', id);
+    }
+    down = null;
+  });
+  canvas.addEventListener('pointerleave', () => {
+    lastMove = null;
+    if (hoverId) {
+      hoverId = null;
+      emit('hover', null);
+    }
+  });
 
-  // ---------- loop ----------
-  let running = false, raf = 0, t = 0;
-  let slowFrames = 0, frames = 0;
+  // ---------------------------------------------------------------- animation state
+  const TRAIN_SPEED = 12;
+  const trainState = { x: -150, dir: 1, wait: 2.5 };
+  train.position.x = trainState.x;
+  let lidGoal = 0;
+  const hoverGlow = new Map();
+  let swingPos = 0, swingVel = 0;
+  let cordPull = 0;
 
-  let prev = 0;
-  function frame(now = performance.now()) {
+  const proj = new THREE.Vector3();
+  const markerOut = [];
+  let raf = 0;
+  let last = performance.now();
+  let t0 = last;
+  let slowFrames = 0;
+  let running = true;
+
+  function frame(now) {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(Math.max((now - prev) / 1000, 0), 0.1);
-    prev = now;
-    if (!reduce) {
-      t += dt;
-      updateLanterns(t);
-      starLayers[0].opacity = 0.7 + Math.sin(t * 0.9) * 0.18;
-      starLayers[1].opacity = 0.7 + Math.cos(t * 0.6) * 0.18;
-    }
-    interact.update(now, dt, state.p);
-    updateCamera();
-    for (const s of stations) if (s.group.visible) s.update(t, dt);
-    if (composer) composer.render(dt);
-    else renderer.render(scene, camera);
+    if (!running) return;
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    const t = Math.max(0, now - t0) / 1000;
 
-    // Watchdog: if a "high" device cannot keep up, drop bloom and resolution for good.
-    if (composer && ++frames > 90) {
-      if (dt > 1 / 34) slowFrames++;
-      if (frames > 330) {
-        if (slowFrames > 130) degrade();
-        frames = 91; slowFrames = 0;
+    // time of day tween
+    if (tod !== todTo) {
+      const k = Math.min((now - todStart) / todDur, 1);
+      tod = THREE.MathUtils.lerp(todFrom, todTo, k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+      if (k >= 1) tod = todTo;
+      applyTime(tod);
+    }
+
+    // wind: mostly calm, with a gust now and then. The chime only rings inside a gust.
+    const gust = wind.update(dt, current.night, (peak, dur) => emit('gust', peak, dur), (st) => emit('chime', st));
+    const gustK = Math.max(0, gust - 0.12);
+    rice.update(t, current.wind * (0.55 + gust * 1.5) * (reduce ? 0.4 : 1));
+    sway.update(t, reduce ? gustK * 0.3 : gustK);
+    life.setWind(gust);
+    ribbons?.update(t, gustK, 1 - current.night * 0.65);
+    if (cord) {
+      if (cordPull > 0) {
+        cordPull += dt;
+        const k = Math.min(cordPull / 0.5, 1);
+        cord.scale.y = 1 + Math.sin(k * Math.PI) * 0.16;
+        if (k >= 1) {
+          cordPull = 0;
+          cord.scale.y = 1;
+        }
+      }
+      cord.rotation.z = Math.sin(t * 1.1) * 0.012 + gustK * Math.sin(t * 3.3) * 0.06;
+      cord.rotation.x = gustK * Math.cos(t * 2.7) * 0.04;
+    }
+    if (furin) {
+      const amp = (0.015 + gust * 0.16) * (reduce ? 0.3 : 1);
+      swingVel += (-swingPos * 9 - swingVel * 1.2) * dt + Math.sin(t * 3.1) * amp * dt * 9;
+      swingPos += swingVel * dt;
+      furin.rotation.z = swingPos + Math.sin(t * 1.7) * amp * 0.3;
+      furin.rotation.x = swingPos * 0.6;
+    }
+    if (sudare) sudare.rotation.x = -(gust - 0.12) * 0.22 * (reduce ? 0.3 : 1) - Math.sin(t * 2.3) * gust * 0.04;
+    if (fan) fan.rotation.z -= dt * (reduce ? 3 : 14);
+    if (clouds) clouds.position.x = ((t * 0.9 + 200) % 400) - 200;
+
+    // train: crosses, waits, crosses back
+    if (trainState.wait > 0) {
+      trainState.wait -= dt;
+    } else {
+      trainState.x += trainState.dir * TRAIN_SPEED * dt;
+      if (Math.abs(trainState.x) > 150) {
+        trainState.x = 150 * Math.sign(trainState.x);
+        trainState.dir *= -1;
+        trainState.wait = 10 + Math.random() * 14;
+      }
+    }
+    train.position.x = trainState.x;
+    emit('train', Math.max(0, 1 - Math.abs(trainState.x) / 110), trainState.wait <= 0);
+
+    // the wall clock keeps the visitor's own time
+    if (clock.minute) {
+      const d = new Date();
+      const sec = d.getSeconds() + d.getMilliseconds() / 1000;
+      const min = d.getMinutes() + sec / 60;
+      const hr = (d.getHours() % 12) + min / 60;
+      clock.hour.rotation.x = (hr / 12) * Math.PI * 2;
+      clock.minute.rotation.x = (min / 60) * Math.PI * 2;
+      const tick = Math.floor(sec) + Math.min(1, (sec % 1) * 8) * 0.9; // a quick step, then a pause
+      clock.second.rotation.x = (tick / 60) * Math.PI * 2;
+      if (clock.pend) clock.pend.rotation.x = Math.sin(t * Math.PI) * 0.34;
+    }
+
+    // the little skill models in the box bob and turn, more once the lid is open
+    const lidK = Math.min(1, Math.abs(lid ? lid.rotation.x : 0) / 1.95);
+    for (let i = 0; i < skillItems.length; i++) {
+      const it = skillItems[i];
+      it.o.position.y = it.y0 + lidK * (0.045 + Math.sin(t * 1.6 + i * 1.3) * 0.012);
+      it.o.rotation.y = lidK * (Math.sin(t * 0.7 + i) * 0.5);
+    }
+
+    // box lid
+    if (lid) lid.rotation.x += (lidGoal - lid.rotation.x) * Math.min(1, dt * 6);
+
+    // hover glow on hot objects
+    for (const [id, mats] of hotMats) {
+      const g = hoverGlow.get(id) ?? 0;
+      const goal = id === hoverId || id === focusId ? 1 : 0;
+      const v = g + (goal - g) * Math.min(1, dt * 8);
+      hoverGlow.set(id, v);
+      const pulse = v * (0.16 + Math.sin(t * 5) * 0.04);
+      for (const m of mats) m.emissive.setRGB(pulse * 1.0, pulse * 0.75, pulse * 0.35);
+    }
+
+    // camera: base pose + pointer parallax + drag yaw, or a focus pose
+    pointerSmooth.lerp(pointer, Math.min(1, dt * 3));
+    yaw += (yawGoal - yaw) * Math.min(1, dt * 5);
+    if (focusId) {
+      const a = anchorOf(focusId);
+      const far = focusId === 'journey' || focusId === 'wishes' || focusId === 'contact';
+      if (far) goalPos.set(BASE_POS.x + a.x * 0.02, BASE_POS.y + 0.05, BASE_POS.z - 0.6);
+      else goalPos.copy(BASE_POS).lerp(a, 0.42).setY(Math.max(a.y + 0.35, 1.0));
+      // keep the object in the part of the screen the card leaves free: left of the side card on
+      // wide screens, above the bottom sheet on phones
+      const dist = goalPos.distanceTo(a);
+      const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
+      fwd.subVectors(a, goalPos).normalize();
+      right.crossVectors(fwd, UP).normalize();
+      goalLook.copy(a);
+      if (camera.aspect < 1) goalLook.y -= halfH * 0.55;
+      else goalLook.addScaledVector(right, halfH * camera.aspect * 0.32);
+    } else {
+      goalPos.set(BASE_POS.x + pointerSmooth.x * 0.08, BASE_POS.y - pointerSmooth.y * 0.04, BASE_POS.z);
+      const lx = Math.sin(yaw) * 11.2;
+      goalLook.set(BASE_LOOK.x + lx + pointerSmooth.x * 0.9, BASE_LOOK.y - pointerSmooth.y * 0.6, BASE_LOOK.z + (1 - Math.cos(yaw)) * 11.2);
+    }
+    const k = 1 - Math.exp(-dt * (reduce ? 10 : 2.6));
+    camPos.lerp(goalPos, k);
+    camLook.lerp(goalLook, k);
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+
+    // hover picking (mouse only), at most once a frame
+    if (lastMove && !focusId) {
+      const id = pickAt(lastMove.clientX, lastMove.clientY);
+      if (id !== hoverId) {
+        hoverId = id;
+        emit('hover', id, lastMove.clientX, lastMove.clientY);
+      } else if (id) emit('hover', id, lastMove.clientX, lastMove.clientY);
+      lastMove = null;
+    }
+
+    screens.update(t);
+    life.update(t, dt, pxScale);
+    sky.update(t, pxScale);
+
+    // markers in screen space
+    markerOut.length = 0;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    for (const hs of hotspots) {
+      const a = anchorOf(hs.id);
+      if (!a) continue;
+      proj.copy(a).project(camera);
+      let vis = proj.z < 1 && Math.abs(proj.x) < 1.05 && Math.abs(proj.y) < 1.05;
+      if (hs.id === 'wishes') vis = vis && current.night > 0.5;
+      if (hs.id === 'journey') vis = vis && Math.abs(train.position.x) < 30;
+      markerOut.push({ id: hs.id, x: (proj.x * 0.5 + 0.5) * w, y: (-proj.y * 0.5 + 0.5) * h, vis });
+    }
+    if (cord && !focusId) {
+      proj.set(cord.position.x, cordBaseY - 0.6, cord.position.z).project(camera);
+      markerOut.push({ id: 'cord', x: (proj.x * 0.5 + 0.5) * w, y: (-proj.y * 0.5 + 0.5) * h, vis: proj.z < 1 && Math.abs(proj.x) < 1 && Math.abs(proj.y) < 1 });
+    }
+    emit('frame', markerOut);
+
+    renderer.render(scene, camera);
+
+    // adaptive quality: if frames stay slow, lower the resolution step by step
+    if (dt > 0.034) slowFrames++;
+    else slowFrames = Math.max(0, slowFrames - 1);
+    if (slowFrames > 90) {
+      slowFrames = 0;
+      if (maxDpr > 1) {
+        maxDpr = Math.max(1, maxDpr - 0.25);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, maxDpr));
+        resize();
       }
     }
   }
 
-  function degrade() {
-    composer?.dispose?.();
-    composer = null;
-    pixelRatio = Math.min(window.devicePixelRatio || 1, 1.1);
-    document.documentElement.classList.add('tier-low');
-    resize();
-  }
-
-  const onMouse = (e) => {
-    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = (e.clientY / window.innerHeight) * 2 - 1;
-  };
-  if (!reduce && !low && matchMedia('(pointer: fine)').matches) window.addEventListener('pointermove', onMouse, { passive: true });
-  window.addEventListener('resize', resize);
-
-  // ---------- initial load: first two stations' models ----------
-  // Never wait on the network forever: a model that is slow or fails keeps its wireframe placeholder
-  // (see slot() in stations.js) and swaps in by itself if it arrives later.
-  // Keep this list in sync with the preload hints in vite.config.js.
-  const LATE = Symbol('late');
-  const within = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(LATE), ms))]);
-  let done = 0;
-  const first = ['box', 'lantern', 'monitor'];
-  onProgress?.(0.08);
-  await Promise.all(
-    first.map((n) =>
-      within(loadModel(n).catch(() => null), 8000).then((m) => {
-        const note = m === LATE ? ' (still downloading)' : m === null ? ' (placeholder)' : '';
-        onProgress?.(0.08 + (++done / first.length) * 0.8, `models/${n}.glb${note}`);
-      })
-    )
-  );
-  resize();
-  stations[0].build();
-  stations[1].build();
-  updateCamera();
-  // Compile shaders without freezing the page where the browser supports it (KHR_parallel_shader_compile).
-  if (renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile')) await within(renderer.compileAsync(scene, camera).catch(() => null), 4000);
-  else renderer.compile(scene, camera);
-  onProgress?.(0.95, 'shaders/lanterns.glsl');
-  if (composer) composer.render(0); else renderer.render(scene, camera);
-  onProgress?.(1, 'scene/night-sky');
+  // compile everything before the first visible frame, so there is no hitch
+  renderer.compile(scene, camera);
+  raf = requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => {
+    running = !document.hidden;
+    last = performance.now();
+  });
 
   return {
-    stations,
-    manager,
-    start() {
-      if (running) return;
-      running = true;
-      interact.setEnabled(true);
-      prev = performance.now();
-      frame();
+    on(e, f) {
+      listeners[e].push(f);
     },
-    stop() {
-      running = false;
-      interact.setEnabled(false);
+    isNight: () => todTo > 0.5,
+    setNight(n, animate = true) {
+      todFrom = tod;
+      todTo = n ? 1 : 0;
+      todStart = performance.now();
+      todDur = animate && !reduce ? 4200 : 1;
+    },
+    focus(id) {
+      focusId = id;
+      // asking about the journey calls the train: if it is waiting off-screen, it sets off now
+      if (id === 'journey' && (trainState.wait > 0 || Math.abs(trainState.x) > 60)) {
+        trainState.wait = 0;
+        trainState.x = -trainState.dir * 60;
+      }
+      lidGoal = id === 'skills' ? -1.95 : 0;
+    },
+    unfocus() {
+      focusId = null;
+      lidGoal = 0;
+    },
+    resetYaw() {
+      yawGoal = 0;
+    },
+    dispose() {
       cancelAnimationFrame(raf);
+      removeEventListener('resize', resize);
+      renderer.dispose();
     },
-    resize,
-    /** p is the fractional step (0..6). */
-    setProgress(p, instant = false) {
-      if (Math.abs(p - target) < 1e-4 && !instant) return;
-      target = p;
-      gsap.to(state, { p, duration: reduce || instant ? 0 : 0.9, ease: 'power2.out', overwrite: 'auto' });
-    },
-    /** Intro: fly in from high above the first station. */
-    intro() {
-      if (reduce) return;
-      gsap.fromTo(state, { intro: 1 }, { intro: 0, duration: 2.8, ease: 'power3.out' });
-    },
-    api: (id) => stations.find((s) => s.id === id)?.api ?? {},
-    collectLantern(i) {
-      ctx.collected.add(i);
-      stations[i]?.api.collectLantern?.();
-    },
-    // scene interaction (see interact.js)
-    on: interact.on,
-    hitTest: interact.hitTest,
-    screenOf: interact.screenOf,
-    setFocused: interact.setFocused,
-    flash: interact.flash,
   };
 }

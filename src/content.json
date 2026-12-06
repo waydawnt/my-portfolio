@@ -1,147 +1,89 @@
 {
   "_TODO": [
     "CONFIRM career dates: Service Desk / RDS SME from Aug 2023, Application Packaging Engineer since Aug 2024 (some older resumes say Aug 2023).",
-    "CONFIRM J-Station: described as radio streaming only. Add podcasts only if the shipped app supports them.",
-    "CONFIRM JLPT Flashcards: Firebase, spaced repetition and kanji etymology are NOT mentioned because the screenshots do not show them. Add them to steps.programs.items[3] if they are in the shipped app.",
+    "CONFIRM J-Station: described as radio streaming only.",
     "Freelance developer work is omitted until dates are confirmed.",
     "Final resume PDF: replace public/resume.pdf."
   ],
   "meta": {
     "title": "Vedant Dalvi | Application Packaging Engineer and Developer",
-    "description": "Vedant Setup.exe: the portfolio of Vedant Dalvi, an Application Packaging Engineer in Pune, India, who builds apps, games and 3D web projects by night.",
-    "siteName": "Vedant Setup.exe",
-    "ogAlt": "A glowing software package box floating under a night sky full of paper lanterns.",
-    "themeColor": "#0b1026"
+    "description": "Vedant Dalvi is an Application Packaging Engineer in Pune, India, who builds apps, games and small 3D worlds on the side. Step into his summer room in the Japanese countryside.",
+    "siteName": "Vedant Dalvi",
+    "ogAlt": "A tatami room in the Japanese countryside in summer, with a retro PC, a CRT TV and a local train crossing the rice fields outside.",
+    "themeColor": "#5aa8f2"
   },
   "person": {
     "name": "Vedant Dalvi",
-    "location": "Pune, India",
-    "headline": "Application engineer by day, builder of worlds by night.",
-    "roleLine": "Application Packaging Engineer · Developer · 3D artist · Game maker"
+    "nameJa": "ヴェダント・ダルヴィ",
+    "role": "Application Packaging Engineer",
+    "tagline": "I package and deploy software for enterprises by day, and build apps, games and small worlds by night.",
+    "location": "Pune, India"
   },
   "ui": {
-    "appTitle": "Vedant Setup.exe",
     "skip": "Skip to content",
-    "classicView": "Classic view",
-    "immersiveView": "3D view",
-    "resumeShort": "Resume",
-    "back": "Back",
+    "hint": "Click anything in the room",
+    "hintTouch": "Tap anything in the room",
+    "day": "Day",
+    "night": "Night",
+    "timeLabel": "Time of day",
+    "soundOn": "Sound on",
+    "soundOff": "Sound off",
+    "resume": "Résumé",
+    "textView": "Text version",
+    "roomView": "Back to the room",
+    "roomList": "In this room",
+    "close": "Close",
+    "prev": "Previous",
     "next": "Next",
-    "step": "Step",
-    "of": "of",
-    "stepsNav": "Setup steps",
-    "loader": {
-      "window": "Vedant Setup.exe",
-      "title": "Extracting Vedant Setup.exe",
-      "hint": "Unpacking lanterns…",
-      "progressLabel": "Extraction progress",
-      "filesLabel": "Extracted files",
-      "firstFile": "setup/wizard.html",
-      "engineFile": "engine/three.js",
-      "game": {
-        "kicker": "While you wait",
-        "how": "Catch the rising lanterns. Blue ones are worth 5.",
-        "howNoTouch": "Click the rising lanterns to catch them. Blue ones are worth 5.",
-        "caught": "Caught",
-        "best": "Best"
-      },
-      "slow": "This is taking longer than usual. Your connection may be slow.",
-      "classic": "Open Classic view instead",
-      "gaveUp": "The 3D view took too long to load, so here is Classic view. You can try 3D again with the button at the top."
-    },
-    "todoLink": "link to be added",
     "newTab": "opens in a new tab",
-    "footer": "Built by Vedant Dalvi with Three.js, GSAP and Blender.",
-    "sceneHint": "Tip: click or tap the objects in the scene, and drag sideways to look around.",
-    "close": "Close"
+    "loading": "Opening the shoji…",
+    "loadingSlow": "This is taking a while. Your connection may be slow.",
+    "loadingText": "Read the text version instead",
+    "gaveUp": "The room took too long to load, so here is the text version. You can try the room again with the button at the top.",
+    "footer": "Built by Vedant Dalvi with Three.js and Blender. Sounds are made live in your browser. Visits are counted without cookies."
   },
-  "uac": {
-    "window": "Portfolio Account Control",
-    "question": "Do you want to allow this portfolio to show you around?",
-    "app": "Vedant Setup.exe",
-    "publisher": "Verified publisher: Vedant Dalvi, Pune, India",
-    "origin": "What it is: the story of an application packaging engineer who builds apps, games and 3D worlds by night.",
-    "details": "Told the way he works: as a setup wizard.",
-    "note": "This is a website. Nothing is downloaded or installed on your device.",
-    "yes": "Yes",
-    "no": "No",
-    "noReply": "Understood. Showing you around anyway."
-  },
-  "order": [
-    "welcome",
-    "license",
-    "components",
-    "installing",
-    "programs",
-    "japanese",
-    "finish"
-  ],
-  "steps": {
-    "welcome": {
-      "nav": "Welcome",
-      "kicker": "Welcome to the Vedant Setup Wizard",
-      "intro": "This wizard will install one application engineer on your device. Scroll, or click Next, to continue.",
-      "facts": [
-        {
-          "label": "Publisher",
-          "value": "Vedant Dalvi"
-        },
-        {
-          "label": "Location",
-          "value": "Pune, India"
-        },
-        {
-          "label": "Role",
-          "value": "Application Packaging Engineer at Wipro"
-        }
+  "hotspots": [
+    {
+      "id": "work",
+      "node": "Hot_work",
+      "icon": "💻",
+      "label": "Work",
+      "object": "The computer",
+      "kicker": "Wipro Technologies · Pune",
+      "title": "Application Packaging Engineer",
+      "meta": "Aug 2024 to present",
+      "body": [
+        "I take enterprise apps (MSI and EXE) through the whole packaging lifecycle with AdminStudio and InstallShield.",
+        "I write PSAppDeployToolkit wrappers for install logic and user notifications, and deploy through Intune: UAT, pilot, then everyone."
       ],
-      "primary": "Next"
-    },
-    "license": {
-      "nav": "My story",
-      "title": "License Agreement",
-      "lead": "Please read the following terms. They are short, friendly and all true.",
-      "terms": [
-        {
-          "title": "Origin",
-          "text": "I have been programming since I was 17, starting with game development."
-        },
-        {
-          "title": "Animation",
-          "text": "I studied animation to bring my game ideas to life: BSc Animation at Fergusson College, Pune, with a CGPA of 9.24."
-        },
-        {
-          "title": "Engineering",
-          "text": "Before that, I completed a Diploma in Computer Engineering at D.Y. Patil School of Engineering (Polytechnic), Pune."
-        },
-        {
-          "title": "Japanese",
-          "text": "I became interested in Japanese through anime and films, and have been learning it since 2018."
-        },
-        {
-          "title": "Present use",
-          "text": "Today I work in enterprise IT at Wipro, and build apps, games and 3D web projects on the side."
-        },
-        {
-          "title": "Warranty",
-          "text": "This software ships with curiosity included. No toolbars are bundled."
-        }
+      "extraTitle": "Before that",
+      "extra": [
+        "Service Desk Analyst, then RDS SME at Wipro (Aug 2023 to Aug 2024): Azure AD groups, Exchange Online, and support for global users under strict SLAs.",
+        "Built a PowerShell pipeline that picks up ServiceNow requests, makes the change in Exchange Online, updates the ticket and closes it on its own."
       ],
-      "primary": "I accept"
+      "links": [
+        {
+          "label": "Download résumé",
+          "link": "resume"
+        },
+        {
+          "label": "LinkedIn",
+          "link": "linkedin"
+        }
+      ]
     },
-    "components": {
-      "nav": "Skills",
-      "title": "Choose Components",
-      "lead": "Pick an install type, then tick the components you want. Each one lights up its matching object.",
-      "selectAll": "Select all",
-      "clearAll": "Clear all",
-      "countTemplate": "{n} of {total} components selected",
+    {
+      "id": "skills",
+      "node": "Hot_skills",
+      "icon": "📦",
+      "label": "Skills",
+      "object": "The package box",
+      "kicker": "What's in the box",
+      "title": "Skills",
       "groups": [
         {
-          "id": "packaging",
           "title": "Packaging",
-          "object": "Package box",
-          "skills": [
+          "items": [
             "MSI",
             "EXE",
             "AdminStudio",
@@ -150,429 +92,247 @@
           ]
         },
         {
-          "id": "deployment",
           "title": "Deployment",
-          "object": "Managed phone",
-          "skills": [
+          "items": [
             "Intune",
             "Azure AD",
-            "Exchange Online"
+            "Exchange Online",
+            "ServiceNow"
           ]
         },
         {
-          "id": "automation",
           "title": "Automation",
-          "object": "Gears",
-          "skills": [
+          "items": [
             "PowerShell",
             "ServiceNow API",
             "Tampermonkey"
           ]
         },
         {
-          "id": "development",
           "title": "Development",
-          "object": "Retro monitor",
-          "skills": [
+          "items": [
             "Flutter",
+            "Dart",
             "React",
             "Three.js",
             "Node.js",
             "MongoDB",
             "Python",
-            "Java",
-            "Dart"
+            "Java"
           ]
         },
         {
-          "id": "games",
           "title": "Games and 3D",
-          "object": "Arcade cabinet",
-          "skills": [
+          "items": [
             "Godot",
             "Unity",
             "Blender",
             "Maya"
           ]
-        },
-        {
-          "id": "language",
-          "title": "Language",
-          "object": "Bookshelf",
-          "skills": [
-            "Japanese",
-            "JLPT N4"
-          ]
         }
       ],
-      "primary": "Install",
-      "install": {
-        "legend": "Install type",
-        "modes": [
+      "quiz": {
+        "title": "Pop quiz for packagers",
+        "correct": "Correct.",
+        "wrong": "Not quite.",
+        "again": "Another one",
+        "questions": [
           {
-            "id": "typical",
-            "label": "Typical",
-            "hint": "Everything, in the standard order."
+            "q": "Which msiexec switch installs silently, with no UI at all?",
+            "options": [
+              "/qb",
+              "/qn",
+              "/passive"
+            ],
+            "answer": 1,
+            "why": "/qn shows nothing. /qb shows a basic progress bar."
           },
           {
-            "id": "custom",
-            "label": "Custom",
-            "hint": "Tailored to why you are here."
+            "q": "An install returns 3010. What happened?",
+            "options": [
+              "It failed",
+              "The user cancelled",
+              "Success, restart needed"
+            ],
+            "answer": 2,
+            "why": "3010 means success, but a reboot is required."
           },
           {
-            "id": "minimal",
-            "label": "Minimal",
-            "hint": "Headlines only."
+            "q": "Which file customises an MSI without changing it?",
+            "options": [
+              ".mst",
+              ".msp",
+              ".msm"
+            ],
+            "answer": 0,
+            "why": "A transform (.mst), applied with TRANSFORMS=."
+          },
+          {
+            "q": "Which GUID stays the same across versions of a product?",
+            "options": [
+              "ProductCode",
+              "UpgradeCode",
+              "PackageCode"
+            ],
+            "answer": 1,
+            "why": "The UpgradeCode lets a new version find the old one."
+          },
+          {
+            "q": "Exit code 1618 means…",
+            "options": [
+              "Another install is running",
+              "Fatal error",
+              "Package not found"
+            ],
+            "answer": 0,
+            "why": "1618: another installation is already in progress."
           }
-        ],
-        "question": "What brings you here?",
-        "reasons": [
-          {
-            "id": "it",
-            "label": "Hiring for IT / packaging",
-            "icon": "💼",
-            "hint": "Roles, packaging and automation first."
-          },
-          {
-            "id": "creative",
-            "label": "Games and 3D",
-            "icon": "🎮",
-            "hint": "Games, 3D art and creative projects first."
-          },
-          {
-            "id": "looking",
-            "label": "Just looking around",
-            "icon": "👋",
-            "hint": "Everything, in the standard order."
-          }
-        ],
-        "customPrompt": "Custom install: choose what brings you here.",
-        "chip": "Install path:",
-        "badge": "Recommended for you",
-        "showAll": "Show full details",
-        "minimalNote": "Minimal install: details are hidden.",
-        "paths": {
-          "typical": {
-            "label": "Typical",
-            "summary": "Typical install: everything, in the standard order.",
-            "select": "all"
-          },
-          "minimal": {
-            "label": "Minimal",
-            "summary": "Minimal install: later pages show headlines only. Use “Show full details” on any page to expand.",
-            "select": [
-              "packaging"
-            ]
-          },
-          "it": {
-            "label": "IT / packaging",
-            "summary": "Custom install for IT and packaging: the Wipro roles, packaging and the automation pipeline come first.",
-            "select": [
-              "packaging",
-              "deployment",
-              "automation"
-            ],
-            "groups": [
-              "packaging",
-              "deployment",
-              "automation",
-              "development",
-              "games",
-              "language"
-            ],
-            "featureGroups": [
-              "packaging",
-              "deployment",
-              "automation"
-            ],
-            "featureStages": [
-              2
-            ],
-            "pipelineFirst": true,
-            "programs": [
-              "globalWishes",
-              "jStation",
-              "jlptFlashcards",
-              "theVoid",
-              "art"
-            ],
-            "contacts": [
-              "email",
-              "linkedin",
-              "github",
-              "artstation"
-            ]
-          },
-          "creative": {
-            "label": "Games / 3D",
-            "summary": "Custom install for games and 3D: The Void, Global Wishes and 3D art come first.",
-            "select": [
-              "games",
-              "development"
-            ],
-            "groups": [
-              "games",
-              "development",
-              "language",
-              "automation",
-              "packaging",
-              "deployment"
-            ],
-            "featureGroups": [
-              "games",
-              "development"
-            ],
-            "featureStages": [
-              3
-            ],
-            "programs": [
-              "theVoid",
-              "globalWishes",
-              "art",
-              "jStation",
-              "jlptFlashcards"
-            ],
-            "featurePrograms": [
-              "theVoid",
-              "globalWishes",
-              "art"
-            ],
-            "contacts": [
-              "email",
-              "artstation",
-              "github",
-              "linkedin"
-            ]
-          },
-          "looking": {
-            "label": "Just looking",
-            "summary": "Custom install, just looking around: everything, in the standard order.",
-            "select": "all"
-          }
-        }
+        ]
       }
     },
-    "installing": {
-      "nav": "Experience",
-      "title": "Installing",
-      "lead": "Please wait while Setup installs a career.",
-      "statusIdle": "Ready to install.",
-      "statusPrefix": "Installing:",
-      "statusDone": "All components installed.",
-      "barLabel": "Career installation progress",
-      "replay": "Replay installation",
-      "stages": [
+    {
+      "id": "games",
+      "node": "Hot_games",
+      "icon": "📺",
+      "label": "Games",
+      "object": "The TV",
+      "kicker": "Games and 3D",
+      "title": "The Void",
+      "meta": "Godot 4 · final-year university project",
+      "body": [
+        "A 2.5D platformer set in a post-apocalyptic city at dusk. I was the lead developer and wrote the game logic.",
+        "I also make small games in Unity and Godot (Ping Pong, Snake, platformers, a first-person shooter, horror) and 3D models in Blender and Maya."
+      ],
+      "links": [
         {
-          "title": "Service Desk Analyst",
-          "meta": "Wipro Technologies, Pune · from Aug 2023",
-          "text": "Started on the service desk supporting global users: user accounts and Azure AD security groups, Exchange Online distribution lists and shared mailboxes, and operating system, hardware and network issues under strict SLAs."
+          "label": "Watch The Void",
+          "link": "theVoidVideo"
         },
         {
-          "title": "SME",
-          "meta": "Wipro Technologies, Pune · RDS SME · to Aug 2024",
-          "text": "Became a subject matter expert. Built Tampermonkey scripts for ServiceNow (ticket auto-refresh, priority alerts, session keep-alive) and led DSAT analysis, reporting automation and team training."
-        },
-        {
-          "title": "Application Packaging Engineer",
-          "meta": "Wipro Technologies, Pune · Aug 2024 to present",
-          "text": "Manages the full packaging lifecycle (MSI, EXE) for enterprise clients with AdminStudio and InstallShield, writes PSAppDeployToolkit wrapper scripts, and runs Intune deployments through UAT and pilot phases."
-        },
-        {
-          "title": "Developer projects",
-          "meta": "Nights and weekends",
-          "text": "Builds apps, games and 3D web projects on the side: Global Wishes, J-Station, JLPT Flashcards and The Void. They are on the next page."
+          "label": "3D art on ArtStation",
+          "link": "artstation"
         }
       ],
-      "earlier": "Earlier: Visiting Faculty (internship) at Jagganath Rathi Vocational Guidance & Training Institute, Pune, Aug to Oct 2022, teaching graphic design tools and digital media basics to high school students.",
-      "pipeline": {
-        "title": "Bundled automation: ServiceNow and Exchange pipeline",
-        "tech": "PowerShell · ServiceNow API · Exchange Online",
-        "steps": [
-          {
-            "title": "Scan",
-            "text": "A central PowerShell script scans ServiceNow for new requests about Distribution Lists and Shared Mailboxes."
-          },
-          {
-            "title": "Process",
-            "text": "It reads the ticket details, signs in to Exchange Online securely, and creates or modifies the list or mailbox with its memberships and permissions."
-          },
-          {
-            "title": "Close",
-            "text": "It posts technical updates back to the ticket and closes it automatically when done, removing manual effort."
-          }
-        ],
-        "sceneLabels": {
-          "in": "ServiceNow",
-          "machine": "PowerShell",
-          "side": "Exchange Online",
-          "out": "Closed",
-          "open": "REQ",
-          "closed": "DONE"
-        }
-      },
-      "primary": "Next",
-      "packager": {
-        "title": "Try it: build a package",
-        "hint": "Drag the three items onto the box, or tap them. Then press Build.",
-        "boxLabel": "Package box",
-        "items": [
-          {
-            "id": "app",
-            "title": "App files",
-            "text": "The MSI or EXE being packaged."
-          },
-          {
-            "id": "config",
-            "title": "Config",
-            "text": "Web configurations and driver components."
-          },
-          {
-            "id": "wrapper",
-            "title": "Wrapper script",
-            "text": "PSAppDeployToolkit install logic and user notifications."
-          }
-        ],
-        "build": "Build",
-        "again": "Build another",
-        "barLabel": "Package build progress",
-        "statusEmpty": "The box is empty. Add all three items.",
-        "statusSome": "{n} of {total} items in the box.",
-        "statusReady": "All three items are in. Press Build.",
-        "phases": [
-          "Validating the package…",
-          "Wrapping with PSAppDeployToolkit…",
-          "Sealing the box…"
-        ],
-        "statusShipping": "Sealed. On its way down the conveyor to Intune: UAT first, then pilot.",
-        "statusDone": "Package delivered. That is the lifecycle: package, wrap, test, deploy."
-      }
+      "image": "void"
     },
-    "programs": {
-      "nav": "Projects",
-      "title": "Installed Programs",
-      "lead": "The following programs were installed successfully.",
-      "builtWith": "Built with",
+    {
+      "id": "apps",
+      "node": "Hot_apps",
+      "icon": "📱",
+      "label": "Apps",
+      "object": "The phone",
+      "kicker": "Android apps · Flutter",
+      "title": "Apps on the Play Store",
       "items": [
         {
-          "id": "globalWishes",
-          "object": "lantern",
-          "icon": "lantern",
-          "title": "Global Wishes",
-          "type": "Web app",
-          "tech": "React, Three.js, MongoDB · started Feb 2026",
-          "text": "Release a Lantern: type a wish, and a glowing lantern floats into a shared night sky in real time. A live counter on the site shows how many wishes are in the sky.",
-          "links": [
-            {
-              "label": "Open globalwishes.in",
-              "link": "globalWishes"
-            }
-          ]
-        },
-        {
-          "id": "theVoid",
-          "object": "arcade",
-          "icon": "void",
-          "title": "The Void",
-          "type": "Game · final-year university project",
-          "tech": "Godot 4",
-          "text": "A 2.5D platformer set in a post-apocalyptic city at dusk, inspired by games like The Last Night and Replaced. I was the lead developer and wrote the game logic.",
-          "links": [
-            {
-              "label": "Watch the video",
-              "link": "theVoidVideo"
-            }
-          ]
-        },
-        {
-          "id": "jStation",
-          "object": "phoneA",
-          "icon": "jstation",
           "title": "J-Station",
-          "type": "Android app",
-          "tech": "Flutter",
-          "text": "A Japanese internet radio streaming app. Browse stations from Japan, tap to play, and keep listening with a Now Playing screen and a mini player.",
-          "links": [
-            {
-              "label": "Get it on Google Play",
-              "link": "jStation"
-            }
-          ]
+          "text": "Japanese internet radio: browse stations from Japan, tap to play, keep listening from the mini player.",
+          "link": "jStation",
+          "linkLabel": "Get it on Google Play",
+          "icon": "jstation"
         },
         {
-          "id": "jlptFlashcards",
-          "object": "phoneB",
-          "icon": "flashcards",
           "title": "JLPT Flashcards",
-          "type": "Android app",
-          "tech": "Flutter",
-          "text": "Vocabulary flashcards for JLPT levels N5 to N1. Tap a card to reveal the meaning, hear the pronunciation, and track progress with a daily streak.",
-          "links": [
-            {
-              "label": "Get it on Google Play",
-              "link": "jlptFlashcards"
-            }
-          ]
-        },
-        {
-          "id": "art",
-          "object": "art",
-          "icon": "cube",
-          "title": "3D art and games",
-          "type": "Models and small games",
-          "tech": "Blender, Maya, Unity, Godot",
-          "text": "3D models made with Blender and Maya, plus games made with Unity and Godot: classics like Ping Pong and Snake, 2D platformers, a 3D first-person shooter and 3D horror games.",
-          "links": [
-            {
-              "label": "View on ArtStation",
-              "link": "artstation"
-            }
-          ]
+          "text": "Vocabulary for JLPT N5 to N1, with pronunciation and a daily streak.",
+          "link": "jlptFlashcards",
+          "linkLabel": "Get it on Google Play",
+          "icon": "flashcards"
         }
-      ],
-      "primary": "Next"
+      ]
     },
-    "japanese": {
-      "nav": "Japanese",
-      "title": "Language Pack: Japanese",
-      "titleJa": "日本語",
-      "lead": "An optional component that has been installing since 2018.",
-      "text": "I became interested in Japanese through anime and films, and have been learning it since 2018. Two of my apps came out of that: one for listening and one for vocabulary.",
-      "jlptTitle": "JLPT progress",
+    {
+      "id": "japanese",
+      "node": "Hot_japanese",
+      "icon": "📚",
+      "label": "日本語",
+      "object": "The bookshelf",
+      "kicker": "Language",
+      "title": "Japanese, since 2018",
+      "body": [
+        "Anime and films got me into Japanese, and I have been learning it since 2018. Two of my apps came out of that."
+      ],
       "levels": [
         {
           "level": "JLPT N4",
           "status": "Certified",
-          "state": "done"
+          "done": true
         },
         {
           "level": "JLPT N3",
           "status": "In progress",
-          "state": "wip"
+          "done": false
         }
       ],
-      "appsTitle": "Related apps",
-      "apps": [
+      "extra": [
+        "I also speak English, Hindi and Marathi."
+      ]
+    },
+    {
+      "id": "journey",
+      "node": "Train",
+      "icon": "🚃",
+      "label": "Journey",
+      "object": "The local train",
+      "kicker": "Next stop: you",
+      "title": "How I got here",
+      "stops": [
         {
-          "label": "J-Station: Japanese internet radio",
-          "link": "jStation"
+          "when": "Age 17",
+          "what": "Started coding, because I wanted to make my own video games."
         },
         {
-          "label": "JLPT Flashcards: vocabulary for N5 to N1",
-          "link": "jlptFlashcards"
+          "when": "2016 to 2019",
+          "what": "Diploma in Computer Engineering, D.Y. Patil Polytechnic, Pune."
+        },
+        {
+          "when": "BSc",
+          "what": "Animation at Fergusson College, Pune, to bring game ideas to life. CGPA 9.24."
+        },
+        {
+          "when": "2022",
+          "what": "Visiting faculty: taught graphic design and digital media to high school students."
+        },
+        {
+          "when": "2023",
+          "what": "Joined Wipro on the service desk, then became an SME."
+        },
+        {
+          "when": "2024",
+          "what": "Application Packaging Engineer. Apps, games and 3D on the side."
+        }
+      ]
+    },
+    {
+      "id": "wishes",
+      "node": "Lanterns",
+      "icon": "🏮",
+      "label": "Wishes",
+      "object": "The lanterns",
+      "kicker": "Web app · React, Three.js, MongoDB",
+      "title": "Global Wishes",
+      "body": [
+        "Type a wish and release a glowing lantern into a shared night sky, in real time, alongside everyone else's."
+      ],
+      "nightHint": "At night you can see them rising beyond the fields.",
+      "links": [
+        {
+          "label": "Release a lantern",
+          "link": "globalWishes"
         }
       ],
-      "primary": "Finish"
+      "image": "lantern"
     },
-    "finish": {
-      "nav": "Contact",
-      "title": "Installation complete.",
-      "lead": "Vedant Dalvi has been installed on your device. No restart required.",
-      "text": "Click Launch to say hello, download the resume, or release a lantern into the shared sky at Global Wishes.",
-      "launch": "Launch",
-      "launchHint": "Email Vedant",
-      "resume": "Download Resume",
-      "lantern": "Release a Lantern",
-      "contactTitle": "Contact",
+    {
+      "id": "contact",
+      "node": "Hot_contact",
+      "icon": "📮",
+      "label": "Contact",
+      "object": "The post box",
+      "kicker": "Say hello",
+      "title": "Get in touch",
+      "body": [
+        "I'm based in Pune, India. Email is the quickest way to reach me."
+      ],
       "contacts": [
         {
           "label": "Email",
@@ -581,332 +341,86 @@
         },
         {
           "label": "LinkedIn",
-          "text": "linkedin.com/in/vedant-dalvi-profile",
+          "text": "vedant-dalvi-profile",
           "link": "linkedin"
         },
         {
           "label": "GitHub",
-          "text": "github.com/waydawnt",
+          "text": "waydawnt",
           "link": "github"
         },
         {
           "label": "ArtStation",
-          "text": "artstation.com/vedant_jpg",
+          "text": "vedant_jpg",
           "link": "artstation"
         }
-      ]
-    }
-  },
-  "scene": {
-    "notesTitle": "In the scene",
-    "cardKicker": "In the scene",
-    "inspect": "Inspect:",
-    "objects": [
-      {
-        "id": "box",
-        "step": "welcome",
-        "title": "Package box",
-        "text": "I manage the full packaging lifecycle (MSI and EXE) for enterprise clients, using AdminStudio and InstallShield."
-      },
-      {
-        "id": "monitor",
-        "step": "license",
-        "title": "Retro monitor",
-        "text": "I have been programming since I was 17, starting with game development.",
-        "button": "Open PowerShell terminal (retro monitor)"
-      },
-      {
-        "id": "comp-packaging",
-        "step": "components",
-        "title": "Packaging",
-        "text": "I package MSI and EXE installers with AdminStudio and InstallShield, and write PSAppDeployToolkit wrapper scripts for install logic and user notifications."
-      },
-      {
-        "id": "comp-deployment",
-        "step": "components",
-        "title": "Deployment",
-        "text": "I configure and manage deployments through Intune, including UAT, pilot phases and troubleshooting failures."
-      },
-      {
-        "id": "comp-automation",
-        "step": "components",
-        "title": "Automation",
-        "text": "I built Tampermonkey scripts for ServiceNow (ticket auto-refresh, priority alerts, session keep-alive) and a PowerShell pipeline that handles Exchange Online requests end to end."
-      },
-      {
-        "id": "comp-development",
-        "step": "components",
-        "title": "Development",
-        "text": "Flutter and Dart for Android apps, React, Node.js, MongoDB and Three.js for the web, plus Python, Java and JavaScript."
-      },
-      {
-        "id": "comp-games",
-        "step": "components",
-        "title": "Games and 3D",
-        "text": "Games made with Godot (GDScript) and Unity, and 3D models made with Blender and Maya.",
-        "link": "artstation",
-        "linkLabel": "View on ArtStation"
-      },
-      {
-        "id": "comp-language",
-        "step": "components",
-        "title": "Language",
-        "text": "Japanese: JLPT N4 certified, N3 in progress. Also English (professional), Hindi and Marathi (native)."
-      },
-      {
-        "id": "machine",
-        "step": "installing",
-        "title": "Automation pipeline",
-        "text": "A central PowerShell script scans ServiceNow for Distribution List and Shared Mailbox requests, makes the change in Exchange Online, posts updates to the ticket and closes it."
-      },
-      {
-        "id": "pkg",
-        "step": "installing",
-        "title": "Empty package box",
-        "text": "Fill it with app files, config and a wrapper script, then press Build to seal it and send it down the conveyor.",
-        "button": "Build a package (go to the build panel)"
-      },
-      {
-        "id": "prog-lantern",
-        "step": "programs",
-        "program": "globalWishes"
-      },
-      {
-        "id": "prog-arcade",
-        "step": "programs",
-        "program": "theVoid"
-      },
-      {
-        "id": "prog-phoneA",
-        "step": "programs",
-        "program": "jStation"
-      },
-      {
-        "id": "prog-phoneB",
-        "step": "programs",
-        "program": "jlptFlashcards"
-      },
-      {
-        "id": "prog-art",
-        "step": "programs",
-        "program": "art"
-      },
-      {
-        "id": "bookshelf",
-        "step": "japanese",
-        "title": "Bookshelf",
-        "text": "I became interested in Japanese through anime and films, and started learning it in 2018."
-      },
-      {
-        "id": "mailbox",
-        "step": "finish",
-        "title": "Mailbox",
-        "text": "I am based in Pune, India, and you can reach me by email.",
-        "link": "email",
-        "linkLabel": "Email vedantdalvi05@gmail.com"
-      }
-    ]
-  },
-  "lanterns": {
-    "hudLabel": "Hidden lanterns:",
-    "hud": "{n} of {total} found",
-    "announce": "Lantern collected. {n} of {total} found.",
-    "collect": "Collect the hidden lantern",
-    "collected": "Hidden lantern (collected): read its fact",
-    "cardKicker": "Hidden lantern · {n} of {total} found",
-    "cardTitle": "Lantern fact {n}",
-    "listTitle": "Hidden lanterns",
-    "listHint": "One small lantern in each scene glows pale blue. Click or tap it, or use the “Collect the hidden lantern” button on each page.",
-    "notFound": "Not found yet.",
-    "allTitle": "All seven lanterns found",
-    "secret": "Secret message: thank you for looking this closely. If that is how you look at everything, I would like to hear from you.",
-    "secretLink": "Email Vedant",
-    "classicTitle": "Seven lantern facts",
-    "classicLead": "In the 3D view, these facts are hidden inside seven pale blue lanterns in the sky.",
-    "facts": [
-      "I speak English, Hindi and Marathi, and I am learning Japanese.",
-      "From Aug to Oct 2022 I was visiting faculty (an internship), teaching graphic design tools and digital media basics to high school students.",
-      "My Diploma in Computer Engineering ran from 2016 to 2019, and I finished with 75%.",
-      "Besides The Void, I have made classics like Ping Pong and Snake, 2D platformers, a 3D first-person shooter and 3D horror games.",
-      "I also have some knowledge of Unreal Engine.",
-      "Older projects of mine also used Kotlin, Express and Office 365.",
-      "J-Station has soft, neumorphic style buttons and a mini player at the bottom of the screen."
-    ]
-  },
-  "terminal": {
-    "title": "PowerShell · Vedant Setup",
-    "open": "Open PowerShell terminal",
-    "close": "Close terminal",
-    "prompt": "PS C:\\Vedant>",
-    "inputLabel": "Type a command and press Enter",
-    "outputLabel": "Terminal output",
-    "suggestLabel": "Commands you can run",
-    "banner": [
-      "Vedant Setup PowerShell. A pretend terminal: it only reads this portfolio.",
-      "Type a command, or click one of the buttons below. Start with Get-Help."
-    ],
-    "helpIntro": "Available commands:",
-    "commands": [
-      {
-        "name": "Get-Help",
-        "about": "Lists the commands."
-      },
-      {
-        "name": "Get-Skills",
-        "about": "Lists skills by group."
-      },
-      {
-        "name": "Get-Projects",
-        "about": "Lists projects with links."
-      },
-      {
-        "name": "Get-Experience",
-        "about": "Lists roles in order."
-      },
-      {
-        "name": "Start-Process globalwishes",
-        "about": "Opens globalwishes.in in a new tab."
-      },
-      {
-        "name": "Get-Quiz",
-        "about": "Asks an application packaging question."
-      },
-      {
-        "name": "Get-Contact",
-        "about": "Shows how to get in touch."
-      }
-    ],
-    "starting": "Starting process: opening globalwishes.in in a new tab.",
-    "startLink": "Open globalwishes.in",
-    "startUsage": "Start-Process : Only one process can be started here. Usage: Start-Process globalwishes",
-    "unknown": [
-      "{cmd} : The term '{cmd}' is not recognized as the name of a cmdlet on this portfolio.",
-      "Nothing was run. Try Get-Help, or click a command below."
-    ],
-    "quiz": {
-      "intro": "Application packaging quiz. Type A, B or C, or click an answer.",
-      "correct": "Correct.",
-      "wrong": "Not quite. The answer is {answer}.",
-      "score": "Score: {n} of {total}. Run Get-Quiz for another question.",
-      "noQuestion": "No question is open. Run Get-Quiz first.",
-      "questions": [
+      ],
+      "links": [
         {
-          "q": "Which msiexec switch installs a package silently, with no UI at all?",
-          "options": [
-            "/qb",
-            "/qn",
-            "/passive"
-          ],
-          "answer": 1,
-          "why": "/qn shows no UI. /qb shows a basic progress bar, and /passive shows progress without any prompts."
-        },
-        {
-          "q": "An install returns exit code 3010. What does it mean?",
-          "options": [
-            "The install failed",
-            "The user cancelled it",
-            "Success, but a restart is required"
-          ],
-          "answer": 2,
-          "why": "3010 is ERROR_SUCCESS_REBOOT_REQUIRED. Deployment tools should count it as a success and schedule the restart."
-        },
-        {
-          "q": "Which file customises an MSI without changing the original package?",
-          "options": [
-            ".mst",
-            ".msp",
-            ".msm"
-          ],
-          "answer": 0,
-          "why": ".mst is a transform, applied with TRANSFORMS=. .msp is a patch, and .msm is a merge module."
-        },
-        {
-          "q": "Which option writes a verbose install log?",
-          "options": [
-            "/v install.log",
-            "/l*v install.log",
-            "/debug install.log"
-          ],
-          "answer": 1,
-          "why": "/l*v logs everything, verbosely. It is the first place to look when an install fails."
-        },
-        {
-          "q": "Exit code 1603 means…",
-          "options": [
-            "A fatal error during installation",
-            "Another install is already running",
-            "The package was not found"
-          ],
-          "answer": 0,
-          "why": "1603 is a generic fatal error; the verbose log shows which action failed. 1618 means another install is already in progress."
-        },
-        {
-          "q": "Which switch stops the machine from restarting after the install?",
-          "options": [
-            "/noreboot",
-            "/stay",
-            "/norestart"
-          ],
-          "answer": 2,
-          "why": "/norestart suppresses the restart. Setting the property REBOOT=ReallySuppress does the same."
-        },
-        {
-          "q": "Which GUID stays the same across versions, so a new version can find and upgrade the old one?",
-          "options": [
-            "ProductCode",
-            "UpgradeCode",
-            "PackageCode"
-          ],
-          "answer": 1,
-          "why": "The UpgradeCode is shared by a product family. The ProductCode changes with a major upgrade, and the PackageCode with every build."
-        },
-        {
-          "q": "Which msiexec switch removes an installed product?",
-          "options": [
-            "/x",
-            "/d",
-            "/r"
-          ],
-          "answer": 0,
-          "why": "msiexec /x, followed by the .msi or its ProductCode, uninstalls the product."
-        },
-        {
-          "q": "Which switch creates an administrative install: the files extracted to a share?",
-          "options": [
-            "/i",
-            "/a",
-            "/e"
-          ],
-          "answer": 1,
-          "why": "/a creates an administrative image that clients can install from. /i is a normal install."
+          "label": "Download résumé",
+          "link": "resume"
         }
       ]
     }
-  },
-  "register": {
-    "window": "Before we start",
-    "question": "Your name, for the licence card (optional):",
-    "placeholder": "Your name",
-    "note": "Optional. Your name stays in this browser tab and is never sent anywhere.",
-    "submit": "Continue",
-    "skip": "Skip",
-    "guest": "Guest",
-    "thanks": "Thanks, {name}.",
-    "cardTitle": "Your licence card",
-    "cardHeading": "Licence card",
-    "registeredTo": "Registered to",
-    "keyLabel": "Souvenir key",
-    "site": "vedantdalvi.in",
-    "disclaimer": "A souvenir drawn in your browser. The key is made from the name and the year, and it is not a real product key.",
-    "cardFooter": "Souvenir licence · not a real product key",
-    "changeLabel": "Name on the card",
-    "update": "Update",
-    "updated": "Card updated for {name}.",
-    "download": "Download licence card (PNG)",
-    "downloaded": "Licence card saved as a PNG.",
-    "downloadFailed": "This browser could not save the image.",
-    "fileName": "vedant-setup-licence.png",
-    "reasonQuestion": "What brings you here?",
-    "reasonNote": "Setup puts the most relevant parts first. You can change it later under Skills."
+  ],
+  "resume": {
+    "title": "Résumé",
+    "summary": "Application Packaging Engineer at Wipro, Pune. I package, wrap and deploy enterprise software (MSI, EXE, PSAppDeployToolkit, Intune), automate the boring parts with PowerShell, and build apps, games and 3D projects on the side.",
+    "download": "Download PDF",
+    "experienceTitle": "Experience",
+    "experience": [
+      {
+        "role": "Application Packaging Engineer",
+        "where": "Wipro Technologies, Pune",
+        "when": "Aug 2024 to present"
+      },
+      {
+        "role": "RDS SME / Service Desk Analyst",
+        "where": "Wipro Technologies, Pune",
+        "when": "Aug 2023 to Aug 2024"
+      },
+      {
+        "role": "Visiting Faculty (internship)",
+        "where": "Jagganath Rathi Vocational Guidance & Training Institute, Pune",
+        "when": "Aug to Oct 2022"
+      }
+    ],
+    "educationTitle": "Education",
+    "education": [
+      {
+        "what": "BSc Animation",
+        "where": "Fergusson College, Pune",
+        "note": "CGPA 9.24"
+      },
+      {
+        "what": "Diploma in Computer Engineering",
+        "where": "D.Y. Patil School of Engineering (Polytechnic), Pune",
+        "note": "2016 to 2019"
+      }
+    ],
+    "skillsTitle": "Skills",
+    "projectsTitle": "Projects",
+    "projects": [
+      {
+        "title": "Global Wishes",
+        "text": "Real-time shared lantern sky (React, Three.js, MongoDB).",
+        "link": "globalWishes"
+      },
+      {
+        "title": "J-Station",
+        "text": "Japanese internet radio for Android (Flutter).",
+        "link": "jStation"
+      },
+      {
+        "title": "JLPT Flashcards",
+        "text": "JLPT vocabulary app for Android (Flutter).",
+        "link": "jlptFlashcards"
+      },
+      {
+        "title": "The Void",
+        "text": "2.5D platformer, lead developer (Godot 4).",
+        "link": "theVoidVideo"
+      }
+    ]
   }
 }
