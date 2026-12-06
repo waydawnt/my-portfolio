@@ -520,7 +520,7 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     }
     if (down && e.pointerType !== 'mouse') {
       const dx = (e.clientX - down.x) / innerWidth;
-      yawGoal = THREE.MathUtils.clamp(down.yaw + dx * 1.6, -0.55, 0.55);
+      yawGoal = THREE.MathUtils.clamp(down.yaw - dx * 1.6, -0.55, 0.55); // drag the room: the view turns the opposite way
       if (Math.abs(e.clientX - down.x) > 8) down.moved = true;
     }
   });

@@ -238,6 +238,21 @@ export function createAudio() {
     get on() {
       return on;
     },
+    /** start (or restart) the sound; true only if the browser really let it run */
+    async start() {
+      if (!ctx) build();
+      try {
+        await ctx.resume();
+      } catch {}
+      if (ctx.state !== 'running') return false;
+      on = true;
+      master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.4);
+      return true;
+    },
+    mute() {
+      on = false;
+      if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+    },
     async toggle() {
       if (!ctx) build();
       if (ctx.state === 'suspended') await ctx.resume();

@@ -260,39 +260,45 @@ function toggleNight() {
   audio.setNight(n ? 1 : 0);
 }
 tod.addEventListener('click', toggleNight);
-// Sound is on by default. Browsers only allow audio after a tap, click or key press, so it starts with
-// the first one. A visitor who turns it off stays muted on later visits.
+// Sound is on by default, but browsers only allow audio after a real tap, click or key press. So the
+// button shows "on" only once sound is really playing, and the first gesture anywhere (the button
+// included) starts it. A visitor who mutes it stays muted on later visits.
 let soundWanted = store.get('sound') !== 'off';
-let audioStarted = false;
+let running = false;
 function paintSound(on) {
   snd.setAttribute('aria-pressed', String(on));
   snd.setAttribute('aria-label', on ? snd.dataset.on : snd.dataset.off);
   snd.classList.toggle('on', on);
 }
-paintSound(soundWanted);
+paintSound(false);
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
 async function startAudio() {
-  if (audioStarted || !soundWanted) return;
-  audioStarted = true;
-  await audio.toggle();
-  audio.setNight(doc.classList.contains('is-night') ? 1 : 0, 0);
+  if (running) return true;
+  running = await audio.start();
+  if (running) {
+    audio.setNight(doc.classList.contains('is-night') ? 1 : 0, 0);
+    paintSound(true);
+    GESTURES.forEach((ev) => removeEventListener(ev, firstGesture, true));
+  }
+  return running;
 }
-const firstGesture = (e) => {
+function firstGesture(e) {
+  if (running || !soundWanted) return;
   if (e.target?.closest?.('#snd')) return; // the button handles itself
   if (!doc.classList.contains('mode-3d')) return;
   startAudio();
-  if (audioStarted) ['pointerdown', 'keydown', 'touchend'].forEach((ev) => removeEventListener(ev, firstGesture, true));
-};
-['pointerdown', 'keydown', 'touchend'].forEach((ev) => addEventListener(ev, firstGesture, true));
+}
+GESTURES.forEach((ev) => addEventListener(ev, firstGesture, true));
 snd.addEventListener('click', async () => {
-  if (!audioStarted) {
-    soundWanted = !soundWanted;
-    store.set('sound', soundWanted ? 'on' : 'off');
-    paintSound(soundWanted);
-    if (soundWanted) startAudio();
+  if (!running) {
+    soundWanted = true;
+    store.set('sound', 'on');
+    await startAudio();
     return;
   }
-  const on = await audio.toggle();
-  audio.setNight(doc.classList.contains('is-night') ? 1 : 0, 0);
+  const on = !snd.classList.contains('on');
+  if (on) await audio.start();
+  else audio.mute();
   soundWanted = on;
   store.set('sound', on ? 'on' : 'off');
   paintSound(on);
