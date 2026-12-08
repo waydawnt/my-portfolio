@@ -173,6 +173,8 @@ function openCard(id) {
   const title = $('.h-title', clone);
   if (title) title.id = 'card-title';
   cardBody.replaceChildren(...clone.childNodes);
+  // the copy carries the original's "ready" mark but not its click handlers
+  $$('[data-quiz]', cardBody).forEach((q) => delete q.dataset.ready);
   $$('[data-quiz]', cardBody).forEach(initQuiz);
   cardObj.textContent = `${h.icon}  ${h.object}`;
   dots.forEach((d, i) => d.classList.toggle('on', H[i].id === id));
