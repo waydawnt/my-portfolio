@@ -375,6 +375,9 @@ function wireWorld(w) {
       if (note) note.textContent = b.dataset.text;
     }
   });
+  // try to start the sound straight away: browsers that already trust this site allow it, the others
+  // keep it waiting until the first tap, click or key press
+  if (soundWanted) startAudio();
   w.on('chime', (s) => audio.chime(s));
   w.on('gust', (peak, dur) => audio.gust(peak, dur));
   w.on('train', (p, moving) => audio.train(p, moving));
