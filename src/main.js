@@ -158,6 +158,7 @@ const cardObj = $('#card-obj');
 const dots = $$('.card-dots i');
 let openId = null;
 let lastFocus = null;
+let playTV = () => {}; // set once the room is ready
 
 function openCard(id) {
   const h = byId[id];
@@ -181,6 +182,7 @@ function openCard(id) {
   cardBody.scrollTop = 0;
   doc.classList.add('card-open');
   world?.focus(id);
+  if (id === 'games') playTV();
   $$('.rl-btn').forEach((b) => b.setAttribute('aria-current', b.dataset.open === id ? 'true' : 'false'));
   $('[data-card-close]').focus({ preventScroll: true });
 }
@@ -358,13 +360,20 @@ function wireWorld(w) {
     doc.classList.add('explored');
   });
   // TV channels: the buttons in the Games card pick which clip the TV shows
-  const first = $('#s-games [data-channel]');
-  if (first) w.playChannel(first.dataset.src);
+  // computers start the first clip right away; phones only once the Games card is opened (saves data)
+  const current = () => $('#s-games [data-channel][aria-pressed="true"]');
+  if (!touch && current()) w.playChannel(current().dataset.src);
+  playTV = () => { const c = current(); if (touch && c) w.playChannel(c.dataset.src); playTV = () => {}; };
+  if (openId === 'games') playTV();
   cardBody.addEventListener('click', (e) => {
     const b = e.target.closest('[data-channel]');
     if (!b) return;
     w.playChannel(b.dataset.src);
-    for (const root of [cardBody, $('#s-games')]) $$('[data-channel]', root).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.channel === b.dataset.channel)));
+    for (const root of [cardBody, $('#s-games')]) {
+      $$('[data-channel]', root).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.channel === b.dataset.channel)));
+      const note = $('.channel-note', root);
+      if (note) note.textContent = b.dataset.text;
+    }
   });
   w.on('chime', (s) => audio.chime(s));
   w.on('gust', (peak, dur) => audio.gust(peak, dur));

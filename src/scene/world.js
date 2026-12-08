@@ -482,6 +482,14 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     if (screen) bounds.set(id, new THREE.Sphere(box.setFromObject(screen).getCenter(new THREE.Vector3()), 0.3));
   }
   let shift = 0;
+  // where the desktop camera aims: the thing itself, not the top of its bounds (the TV's antenna tips
+  // would put the set at the bottom edge of the screen)
+  const aims = new Map();
+  for (const [name, id] of hotRoots) {
+    const target = node(name + '_Screen') || node(name);
+    if (!target || name === 'Train') continue;
+    aims.set(id, box.setFromObject(target).getCenter(new THREE.Vector3()));
+  }
   // the part of a phone screen between the top buttons and the card sheet
   const freeArea = () => {
     const top = 70;
@@ -693,14 +701,15 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
       const a = anchorOf(focusId);
       const far = focusId === 'journey' || focusId === 'wishes' || focusId === 'contact';
       if (far) goalPos.set(BASE_POS.x + a.x * 0.02, BASE_POS.y + 0.05, BASE_POS.z - 0.6);
-      else goalPos.copy(BASE_POS).lerp(a, 0.42).setY(Math.max(a.y + 0.35, 1.0));
+      const aim = (!far && camera.aspect >= 1 && aims.get(focusId)) || a;
+      if (!far) goalPos.copy(BASE_POS).lerp(aim, 0.42).setY(Math.max(aim.y + 0.35, 1.0));
       // keep the object in the part of the screen the card leaves free: left of the side card on
       // wide screens, above the bottom sheet on phones
-      const dist = goalPos.distanceTo(a);
+      const dist = goalPos.distanceTo(aim);
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
-      fwd.subVectors(a, goalPos).normalize();
+      fwd.subVectors(aim, goalPos).normalize();
       right.crossVectors(fwd, UP).normalize();
-      goalLook.copy(a);
+      goalLook.copy(aim);
       if (camera.aspect >= 1) goalLook.addScaledVector(right, halfH * camera.aspect * 0.32);
       else {
         // phones: back off until the whole object fits above the sheet, and aim at its middle

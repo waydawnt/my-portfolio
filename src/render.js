@@ -86,6 +86,9 @@ export function hotspotBody(c, links, h) {
   const img = h.image ? `<img class="h-icon" src="/img/icon-${esc(h.image)}.webp" alt="" width="56" height="56" loading="lazy" decoding="async" />` : '';
   out.push(`<h2 class="h-title${img ? ' with-icon' : ''}" id="t-${esc(h.id)}">${img}<span>${esc(h.title)}</span></h2>`);
   if (h.meta) out.push(`<p class="meta">${esc(h.meta)}</p>`);
+  if (h.channels?.length) {
+    out.push(`<h3>${esc(h.channelsTitle)}</h3><div class="channels">${h.channels.map((ch, i) => `<button type="button" class="chip channel" data-channel="${i}" data-src="${esc(ch.src)}" data-text="${esc(ch.text)}" aria-pressed="${i === 0}">${esc(ch.title)}</button>`).join('')}</div><p class="channel-note" aria-live="polite">${esc(h.channels[0].text)}</p>`);
+  }
   (h.body || []).forEach((p) => out.push(`<p>${esc(p)}</p>`));
   if (h.groups) {
     out.push(
@@ -107,9 +110,6 @@ export function hotspotBody(c, links, h) {
         .map((l) => `<li class="${l.done ? 'done' : 'wip'}"><strong>${esc(l.level)}</strong><span>${esc(l.status)}</span></li>`)
         .join('')}</ul>`
     );
-  }
-  if (h.channels?.length) {
-    out.push(`<h3>${esc(h.channelsTitle)}</h3><div class="channels">${h.channels.map((ch, i) => `<button type="button" class="chip channel" data-channel="${i}" data-src="${esc(ch.src)}" aria-pressed="${i === 0}">${esc(ch.title)}</button>`).join('')}</div>`);
   }
   if (h.stops) {
     out.push(

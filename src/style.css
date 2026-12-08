@@ -346,5 +346,6 @@ button { font: inherit; color: inherit; }
 }
 
 .channels { display: flex; flex-wrap: wrap; gap: 8px; }
-.channels button { cursor: pointer; font: inherit; }
+.channels button { cursor: pointer; font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: inherit; }
 .channels button[aria-pressed='true'] { background: var(--red); color: #fff; }
+.channel-note { min-height: 3.2em; }

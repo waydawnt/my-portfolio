@@ -197,10 +197,8 @@
       "label": "Games",
       "object": "The TV",
       "kicker": "Games and 3D",
-      "title": "The Void",
-      "meta": "Godot 4 · final-year university project",
+      "title": "Game projects",
       "body": [
-        "A 2.5D platformer set in a post-apocalyptic city at dusk. Lead developer, responsible for the game logic.",
         "Other work includes games in Unity and Godot (Ping Pong, Snake, platformers, a first-person shooter and horror) and 3D modelling in Blender and Maya."
       ],
       "links": [
@@ -213,9 +211,24 @@
           "link": "artstation"
         }
       ],
-      "image": "void",
-      "channelsTitle": "TV channel",
-      "channels": []
+      "channelsTitle": "Now showing on the TV",
+      "channels": [
+        {
+          "title": "The Void",
+          "src": "/videos/the_void.mp4",
+          "text": "University final-year project: a 2.5D platformer set in a post-apocalyptic city at dusk, built in Godot 4. Lead developer, responsible for the game logic."
+        },
+        {
+          "title": "House of Trap",
+          "src": "/videos/house_of_trap.mp4",
+          "text": "A 2D platformer game."
+        },
+        {
+          "title": "The Midnight Frequency",
+          "src": "/videos/the_midnight_frequency.mp4",
+          "text": "A horror game prototype, currently in development."
+        }
+      ]
     },
     {
       "id": "apps",
