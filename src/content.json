@@ -293,10 +293,10 @@
       "stops": [
         {
           "when": "2016 to 2019",
-          "what": "Diploma in Computer Engineering, D.Y. Patil Polytechnic, Pune."
+          "what": "Diploma in Computer Engineering, D.Y. Patil Polytechnic, Pune. 75%."
         },
         {
-          "when": "BSc",
+          "when": "2020 to 2023",
           "what": "BSc in Animation, Fergusson College, Pune. CGPA 9.24."
         },
         {
@@ -401,12 +401,12 @@
       {
         "what": "BSc Animation",
         "where": "Fergusson College, Pune",
-        "note": "CGPA 9.24"
+        "note": "2020 to 2023 · CGPA 9.24"
       },
       {
         "what": "Diploma in Computer Engineering",
         "where": "D.Y. Patil School of Engineering (Polytechnic), Pune",
-        "note": "2016 to 2019"
+        "note": "2016 to 2019 · 75%"
       }
     ],
     "skillsTitle": "Skills",
