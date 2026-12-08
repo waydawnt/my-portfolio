@@ -7,7 +7,7 @@
   ],
   "meta": {
     "title": "Vedant Dalvi | Application Packaging Engineer and Developer",
-    "description": "Vedant Dalvi is an Application Packaging Engineer in Pune, India, who builds apps, games and small 3D worlds on the side. Step into his summer room in the Japanese countryside.",
+    "description": "Vedant Dalvi is an Application Packaging Engineer in Pune, India, who also develops apps, games and 3D projects. Explore an interactive portfolio set in a Japanese countryside room.",
     "siteName": "Vedant Dalvi",
     "ogAlt": "A tatami room in the Japanese countryside in summer, with a retro PC, a CRT TV and a local train crossing the rice fields outside.",
     "themeColor": "#5aa8f2"
@@ -16,13 +16,13 @@
     "name": "Vedant Dalvi",
     "nameJa": "ヴェダント・ダルヴィ",
     "role": "Application Packaging Engineer",
-    "tagline": "I package and deploy software for enterprises by day, and build apps, games and small worlds by night.",
+    "tagline": "I package and deploy enterprise software, and develop apps, games and 3D projects.",
     "location": "Pune, India"
   },
   "ui": {
     "skip": "Skip to content",
-    "hint": "Click anything in the room",
-    "hintTouch": "Tap anything in the room",
+    "hint": "Click any object to explore",
+    "hintTouch": "Tap any object to explore",
     "day": "Day",
     "night": "Night",
     "timeLabel": "Time of day",
@@ -53,13 +53,13 @@
       "title": "Application Packaging Engineer",
       "meta": "Aug 2024 to present",
       "body": [
-        "I take enterprise apps (MSI and EXE) through the whole packaging lifecycle with AdminStudio and InstallShield.",
-        "I write PSAppDeployToolkit wrappers for install logic and user notifications, and deploy through Intune: UAT, pilot, then everyone."
+        "Package enterprise applications (MSI and EXE) across the full packaging lifecycle using AdminStudio and InstallShield.",
+        "Develop PSAppDeployToolkit wrappers for installation logic and user notifications, and deploy through Intune in phases: UAT, pilot, then production."
       ],
-      "extraTitle": "Before that",
+      "extraTitle": "Previous experience",
       "extra": [
         "Service Desk Analyst, then RDS SME at Wipro (Aug 2023 to Aug 2024): Azure AD groups, Exchange Online, and support for global users under strict SLAs.",
-        "Built a PowerShell pipeline that picks up ServiceNow requests, makes the change in Exchange Online, updates the ticket and closes it on its own."
+        "Built a PowerShell pipeline that retrieves ServiceNow requests, applies the change in Exchange Online, then updates and closes the ticket automatically."
       ],
       "links": [
         {
@@ -78,7 +78,7 @@
       "icon": "📦",
       "label": "Skills",
       "object": "The package box",
-      "kicker": "What's in the box",
+      "kicker": "Technical expertise",
       "title": "Skills",
       "groups": [
         {
@@ -132,7 +132,7 @@
         }
       ],
       "quiz": {
-        "title": "Pop quiz for packagers",
+        "title": "Packaging knowledge check",
         "correct": "Correct.",
         "wrong": "Not quite.",
         "again": "Another one",
@@ -200,8 +200,8 @@
       "title": "The Void",
       "meta": "Godot 4 · final-year university project",
       "body": [
-        "A 2.5D platformer set in a post-apocalyptic city at dusk. I was the lead developer and wrote the game logic.",
-        "I also make small games in Unity and Godot (Ping Pong, Snake, platformers, a first-person shooter, horror) and 3D models in Blender and Maya."
+        "A 2.5D platformer set in a post-apocalyptic city at dusk. Lead developer, responsible for the game logic.",
+        "Other work includes games in Unity and Godot (Ping Pong, Snake, platformers, a first-person shooter and horror) and 3D modelling in Blender and Maya."
       ],
       "links": [
         {
@@ -213,7 +213,9 @@
           "link": "artstation"
         }
       ],
-      "image": "void"
+      "image": "void",
+      "channelsTitle": "TV channel",
+      "channels": []
     },
     {
       "id": "apps",
@@ -226,14 +228,14 @@
       "items": [
         {
           "title": "J-Station",
-          "text": "Japanese internet radio: browse stations from Japan, tap to play, keep listening from the mini player.",
+          "text": "Japanese internet radio: browse stations from Japan, start playback with one tap, and keep listening from the mini player.",
           "link": "jStation",
           "linkLabel": "Get it on Google Play",
           "icon": "jstation"
         },
         {
           "title": "JLPT Flashcards",
-          "text": "Vocabulary for JLPT N5 to N1, with pronunciation and a daily streak.",
+          "text": "Vocabulary practice for JLPT N5 to N1, with pronunciation and daily streaks.",
           "link": "jlptFlashcards",
           "linkLabel": "Get it on Google Play",
           "icon": "flashcards"
@@ -246,10 +248,10 @@
       "icon": "📚",
       "label": "日本語",
       "object": "The bookshelf",
-      "kicker": "Language",
-      "title": "Japanese, since 2018",
+      "kicker": "Languages",
+      "title": "Japanese language study",
       "body": [
-        "Anime and films got me into Japanese, and I have been learning it since 2018. Two of my apps came out of that."
+        "Studying Japanese since 2018, an interest that led to two of the Android apps in this portfolio."
       ],
       "levels": [
         {
@@ -264,7 +266,7 @@
         }
       ],
       "extra": [
-        "I also speak English, Hindi and Marathi."
+        "Also speaks English, Hindi and Marathi."
       ]
     },
     {
@@ -273,12 +275,12 @@
       "icon": "🚃",
       "label": "Journey",
       "object": "The local train",
-      "kicker": "Next stop: you",
-      "title": "How I got here",
+      "kicker": "Career timeline",
+      "title": "Education and experience",
       "stops": [
         {
-          "when": "Age 17",
-          "what": "Started coding, because I wanted to make my own video games."
+          "when": "Early start",
+          "what": "Began programming with an interest in game development."
         },
         {
           "when": "2016 to 2019",
@@ -286,19 +288,19 @@
         },
         {
           "when": "BSc",
-          "what": "Animation at Fergusson College, Pune, to bring game ideas to life. CGPA 9.24."
+          "what": "BSc in Animation, Fergusson College, Pune. CGPA 9.24."
         },
         {
           "when": "2022",
-          "what": "Visiting faculty: taught graphic design and digital media to high school students."
+          "what": "Visiting faculty (internship): taught graphic design and digital media to high school students."
         },
         {
           "when": "2023",
-          "what": "Joined Wipro on the service desk, then became an SME."
+          "what": "Joined Wipro as a Service Desk Analyst, later RDS SME."
         },
         {
           "when": "2024",
-          "what": "Application Packaging Engineer. Apps, games and 3D on the side."
+          "what": "Application Packaging Engineer at Wipro."
         }
       ]
     },
@@ -311,9 +313,9 @@
       "kicker": "Web app · React, Three.js, MongoDB",
       "title": "Global Wishes",
       "body": [
-        "Type a wish and release a glowing lantern into a shared night sky, in real time, alongside everyone else's."
+        "A real-time web application where visitors release a lantern carrying their wish into a shared night sky."
       ],
-      "nightHint": "At night you can see them rising beyond the fields.",
+      "nightHint": "Switch to night to see the lanterns rise beyond the fields.",
       "links": [
         {
           "label": "Release a lantern",
@@ -328,7 +330,7 @@
       "icon": "📮",
       "label": "Contact",
       "object": "The post box",
-      "kicker": "Say hello",
+      "kicker": "Contact",
       "title": "Get in touch",
       "body": [
         "I'm based in Pune, India. Email is the quickest way to reach me."
@@ -365,7 +367,7 @@
   ],
   "resume": {
     "title": "Résumé",
-    "summary": "Application Packaging Engineer at Wipro, Pune. I package, wrap and deploy enterprise software (MSI, EXE, PSAppDeployToolkit, Intune), automate the boring parts with PowerShell, and build apps, games and 3D projects on the side.",
+    "summary": "Application Packaging Engineer at Wipro, Pune. Experienced in packaging and deploying enterprise software (MSI, EXE, PSAppDeployToolkit, Intune) and automating routine tasks with PowerShell. Also develops apps, games and 3D projects.",
     "download": "Download PDF",
     "experienceTitle": "Experience",
     "experience": [

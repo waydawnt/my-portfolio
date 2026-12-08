@@ -198,10 +198,35 @@ export function createScreens(root) {
       o.material = mat;
       fitUVs(o);
     });
-    live.push({ ...d, ...s });
+    live.push({ ...d, ...s, mat });
+  }
+  // the TV can show real game footage: muted looping clips; the drawn game stays until one plays
+  const tv = live.find((s) => s.node === 'Hot_games_Screen');
+  let video = null;
+  let videoTex = null;
+  function play(src) {
+    if (!tv || !src) return;
+    if (!video) {
+      video = document.createElement('video');
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.addEventListener('playing', () => {
+        videoTex?.dispose();
+        videoTex = new THREE.VideoTexture(video);
+        videoTex.colorSpace = THREE.SRGBColorSpace;
+        videoTex.flipY = false;
+        tv.mat.map = videoTex;
+        tv.mat.needsUpdate = true;
+      });
+    }
+    video.src = src;
+    video.play().catch(() => {});
   }
   let last = -1;
   return {
+    play,
     update(t) {
       if (t - last < 1 / 12) return;
       last = t;

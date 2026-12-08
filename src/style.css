@@ -330,7 +330,7 @@ button { font: inherit; color: inherit; }
   .hero { left: 10px; right: 10px; top: 64px; max-width: none; padding: 14px 16px; }
   .h-tag { font-size: 14px; }
   .roomlist { bottom: 12px; left: 10px; right: 10px; transform: none; max-width: none; justify-content: flex-start; }
-  .card { left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 64vh; }
+  .card { left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 54vh; }
   .card-paper { border-radius: 22px 22px 0 0; margin: auto 0 0; transform: translateY(40px); }
   .card.open .card-paper { transform: none; }
   .sheet { padding: 0; place-items: end center; }
@@ -344,3 +344,7 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
+
+.channels { display: flex; flex-wrap: wrap; gap: 8px; }
+.channels button { cursor: pointer; font: inherit; }
+.channels button[aria-pressed='true'] { background: var(--red); color: #fff; }

@@ -314,7 +314,7 @@ function wireWorld(w) {
   const markers = $('#markers');
   const tip = $('#tip');
   const dotsById = {};
-  for (const h of [...H, { id: 'cord', icon: '💡', label: 'Pull me' }]) {
+  for (const h of [...H, { id: 'cord', icon: '💡', label: 'Lamp' }, { id: 'fan', icon: '🌀', label: 'Fan' }]) {
     const m = document.createElement('span');
     m.className = 'marker';
     m.dataset.id = h.id;
@@ -335,7 +335,8 @@ function wireWorld(w) {
       tip.classList.remove('on');
       return;
     }
-    const h = id === 'cord' ? { icon: '💡', object: 'Lamp string', label: doc.classList.contains('is-night') ? 'Pull for daytime' : 'Pull for night' } : byId[id];
+    const h = id === 'cord' ? { icon: '💡', object: 'Lamp string', label: doc.classList.contains('is-night') ? 'Pull for daytime' : 'Pull for night' }
+      : id === 'fan' ? { icon: '🌀', object: 'Electric fan', label: w.isFanOn() ? 'Turn off' : 'Turn on' } : byId[id];
     tip.textContent = `${h.icon} ${h.object} · ${h.label}`;
     tip.style.transform = `translate(${x + 16}px, ${y + 14}px)`;
     tip.classList.add('on');
@@ -348,9 +349,22 @@ function wireWorld(w) {
       doc.classList.add('explored');
       return;
     }
+    if (id === 'fan') {
+      audio.pull();
+      return;
+    }
     if (id) openCard(id);
     else closeCard();
     doc.classList.add('explored');
+  });
+  // TV channels: the buttons in the Games card pick which clip the TV shows
+  const first = $('#s-games [data-channel]');
+  if (first) w.playChannel(first.dataset.src);
+  cardBody.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-channel]');
+    if (!b) return;
+    w.playChannel(b.dataset.src);
+    for (const root of [cardBody, $('#s-games')]) $$('[data-channel]', root).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.channel === b.dataset.channel)));
   });
   w.on('chime', (s) => audio.chime(s));
   w.on('gust', (peak, dur) => audio.gust(peak, dur));

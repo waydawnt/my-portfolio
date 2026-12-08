@@ -108,6 +108,9 @@ export function hotspotBody(c, links, h) {
         .join('')}</ul>`
     );
   }
+  if (h.channels?.length) {
+    out.push(`<h3>${esc(h.channelsTitle)}</h3><div class="channels">${h.channels.map((ch, i) => `<button type="button" class="chip channel" data-channel="${i}" data-src="${esc(ch.src)}" aria-pressed="${i === 0}">${esc(ch.title)}</button>`).join('')}</div>`);
+  }
   if (h.stops) {
     out.push(
       `<ol class="stops">${h.stops.map((s) => `<li><span class="when">${esc(s.when)}</span><span class="what">${esc(s.what)}</span></li>`).join('')}</ol>`

@@ -304,6 +304,17 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     });
   }
 
+  // the fan is a switch too: click it any time, and it turns itself off for the night
+  let fanOn = !night;
+  let fanPower = night ? 0 : 1;
+  let fanProxy = null;
+  const fanAt = new THREE.Vector3();
+  if (fan) {
+    fan.getWorldPosition(fanAt);
+    fanProxy = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    fanProxy.position.copy(fanAt);
+    scene.add(fanProxy);
+  }
   // airflow streamers on the fan
   const ribbons = fan ? createFanRibbons(scene, fan) : null;
 
@@ -460,6 +471,23 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     box.setFromObject(n);
     anchors.set(id, new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.06, (box.min.z + box.max.z) / 2));
   }
+  const bounds = new Map();
+  for (const [name, id] of hotRoots) {
+    const n = node(name);
+    if (!n || name === 'Train') continue;
+    box.setFromObject(n);
+    bounds.set(id, box.getBoundingSphere(new THREE.Sphere()));
+    // the desk set is wide; frame the monitor itself
+    const screen = id === 'work' && node('Hot_work_Screen');
+    if (screen) bounds.set(id, new THREE.Sphere(box.setFromObject(screen).getCenter(new THREE.Vector3()), 0.3));
+  }
+  let shift = 0;
+  // the part of a phone screen between the top buttons and the card sheet
+  const freeArea = () => {
+    const top = 70;
+    const sheetTop = canvas.clientHeight * (1 - 0.54);
+    return { h: sheetTop - top, mid: (top + sheetTop) / 2 };
+  };
   const trainAnchor = new THREE.Vector3();
   const lanternAnchor = new THREE.Vector3(-14, 16, -120);
   const anchorOf = (id) => {
@@ -490,6 +518,7 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
   const pickables = [...hotRoots.keys()].map(node).filter(Boolean);
   pickables.push(life.lanterns);
   if (cordProxy) pickables.push(cordProxy);
+  if (fanProxy) pickables.push(fanProxy);
   const listeners = { hover: [], pick: [], frame: [], chime: [], train: [], gust: [] };
   const emit = (e, ...a) => listeners[e].forEach((f) => f(...a));
 
@@ -500,6 +529,7 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     const hits = ray.intersectObjects(pickables, true);
     for (const h of hits) {
       if (h.object === cordProxy) return 'cord';
+      if (h.object === fanProxy) return 'fan';
       if (h.object === life.lanterns) {
         if (current.night > 0.5) return 'wishes';
         continue;
@@ -531,6 +561,7 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     if (down && !down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10) {
       const id = pickAt(e.clientX, e.clientY);
       if (id === 'cord') cordPull = 0.0001;
+      if (id === 'fan') fanOn = !fanOn;
       emit('pick', id);
     }
     down = null;
@@ -581,7 +612,8 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     rice.update(t, current.wind * (0.55 + gust * 1.5) * (reduce ? 0.4 : 1));
     sway.update(t, reduce ? gustK * 0.3 : gustK);
     life.setWind(gust);
-    ribbons?.update(t, gustK, 1 - current.night * 0.65);
+    fanPower += ((fanOn ? 1 : 0) - fanPower) * Math.min(1, dt * 1.2); // spins up and coasts down
+    ribbons?.update(t, gustK, 1 - current.night * 0.65, fanPower);
     if (cord) {
       if (cordPull > 0) {
         cordPull += dt;
@@ -603,7 +635,7 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
       furin.rotation.x = swingPos * 0.6;
     }
     if (sudare) sudare.rotation.x = -(gust - 0.12) * 0.22 * (reduce ? 0.3 : 1) - Math.sin(t * 2.3) * gust * 0.04;
-    if (fan) fan.rotation.z -= dt * (reduce ? 3 : 14);
+    if (fan) fan.rotation.z -= dt * (reduce ? 3 : 14) * fanPower;
     if (clouds) clouds.position.x = ((t * 0.9 + 200) % 400) - 200;
 
     // train: crosses, waits, crosses back
@@ -669,8 +701,21 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
       fwd.subVectors(a, goalPos).normalize();
       right.crossVectors(fwd, UP).normalize();
       goalLook.copy(a);
-      if (camera.aspect < 1) goalLook.y -= halfH * 0.55;
-      else goalLook.addScaledVector(right, halfH * camera.aspect * 0.32);
+      if (camera.aspect >= 1) goalLook.addScaledVector(right, halfH * camera.aspect * 0.32);
+      else {
+        // phones: back off until the whole object fits above the sheet, and aim at its middle
+        const b = bounds.get(focusId);
+        if (b && !far) {
+          const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          const fit = Math.min(tanV * camera.aspect, tanV * freeArea().h / canvas.clientHeight);
+          const d = THREE.MathUtils.clamp((b.radius * 0.95) / fit, 0.7, 3);
+          fwd.subVectors(BASE_POS, b.center).normalize();
+          fwd.y = Math.max(fwd.y, 0.3);
+          goalPos.copy(b.center).addScaledVector(fwd.normalize(), d);
+          goalPos.z = Math.min(goalPos.z, 1.7);
+          goalLook.copy(b.center);
+        }
+      }
     } else {
       goalPos.set(BASE_POS.x + pointerSmooth.x * 0.08, BASE_POS.y - pointerSmooth.y * 0.04, BASE_POS.z);
       const lx = Math.sin(yaw) * 11.2;
@@ -681,6 +726,12 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     camLook.lerp(goalLook, k);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
+
+    // on phones, slide the picture up so its centre sits in the space above the sheet
+    const wantShift = focusId && camera.aspect < 1 ? canvas.clientHeight / 2 - freeArea().mid : 0;
+    shift += (wantShift - shift) * k;
+    if (Math.abs(shift) > 0.5) camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, 0, shift, canvas.clientWidth, canvas.clientHeight);
+    else if (camera.view?.enabled) camera.clearViewOffset();
 
     // hover picking (mouse only), at most once a frame
     if (lastMove && !focusId) {
@@ -708,6 +759,10 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
       if (hs.id === 'journey') vis = vis && Math.abs(train.position.x) < 30;
       markerOut.push({ id: hs.id, x: (proj.x * 0.5 + 0.5) * w, y: (-proj.y * 0.5 + 0.5) * h, vis });
     }
+    if (fan && !focusId) {
+      proj.copy(fanAt).project(camera);
+      markerOut.push({ id: 'fan', x: (proj.x * 0.5 + 0.5) * w, y: (-proj.y * 0.5 + 0.5) * h, vis: proj.z < 1 && Math.abs(proj.x) < 0.95 && Math.abs(proj.y) < 1 });
+    } else if (fan) markerOut.push({ id: 'fan', x: 0, y: 0, vis: false });
     if (cord && !focusId) {
       proj.set(cord.position.x, cordBaseY - 0.6, cord.position.z).project(camera);
       markerOut.push({ id: 'cord', x: (proj.x * 0.5 + 0.5) * w, y: (-proj.y * 0.5 + 0.5) * h, vis: proj.z < 1 && Math.abs(proj.x) < 1 && Math.abs(proj.y) < 1 });
@@ -743,11 +798,15 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     },
     isNight: () => todTo > 0.5,
     setNight(n, animate = true) {
+      fanOn = !n;
+      if (!animate) fanPower = fanOn ? 1 : 0;
       todFrom = tod;
       todTo = n ? 1 : 0;
       todStart = performance.now();
       todDur = animate && !reduce ? 4200 : 1;
     },
+    isFanOn: () => fanOn,
+    playChannel: (src) => screens.play(src),
     focus(id) {
       focusId = id;
       // asking about the journey calls the train: if it is waiting off-screen, it sets off now

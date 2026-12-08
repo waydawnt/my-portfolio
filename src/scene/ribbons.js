@@ -35,15 +35,15 @@ export function createFanRibbons(scene, fan) {
   const p = new THREE.Vector3();
   const w = new THREE.Vector3();
   return {
-    update(t, gust, daylight) {
-      const amp = 0.02 + gust * 0.035;
+    update(t, gust, daylight, power = 1) {
+      const amp = (0.02 + gust * 0.035) * (0.15 + 0.85 * power);
       for (const it of items) {
         const pos = it.m.geometry.attributes.position;
         for (let j = 0; j <= SEG; j++) {
           const s = j / SEG;
           p.copy(it.anchor)
-            .addScaledVector(dir, it.len * s)
-            .addScaledVector(up, -0.1 * s * s + Math.sin(t * 5.3 - s * 7 + it.ph) * amp * 0.7 * s)
+            .addScaledVector(dir, it.len * s * (0.08 + 0.92 * power))
+            .addScaledVector(up, -it.len * s * (1 - power) - 0.1 * s * s * power + Math.sin(t * 5.3 - s * 7 + it.ph) * amp * 0.7 * s)
             .addScaledVector(right, Math.sin(t * 8.5 - s * 9 + it.ph) * amp * s);
           w.copy(up).addScaledVector(right, Math.sin(t * 4 + s * 6 + it.ph) * 0.9).normalize().multiplyScalar(0.0125 * (1 - s * 0.25));
           pos.setXYZ(j * 2, p.x + w.x, p.y + w.y, p.z + w.z);
