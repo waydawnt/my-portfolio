@@ -67,7 +67,7 @@ function hideLoader() {
   clearTimeout(window.__bootTimer);
   doc.classList.remove('preboot');
   loaderEl.classList.add('done');
-  setTimeout(() => (loaderEl.hidden = true), 1400);
+  setTimeout(() => { if (loaderEl.classList.contains('done')) loaderEl.hidden = true; }, 2200); // after the doors have slid open
 }
 
 // ---------------------------------------------------------------- views

@@ -173,6 +173,8 @@ export function renderApp(c, links) {
   </div>
 
   <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="ld-door ld-left" aria-hidden="true"></div>
+    <div class="ld-door ld-right" aria-hidden="true"></div>
     <div class="ld-inner">
       <div class="ld-kanji" aria-hidden="true">夏</div>
       <p class="ld-text">${esc(ui.loading)}</p>
