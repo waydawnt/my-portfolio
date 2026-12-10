@@ -9,9 +9,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { meshopt, dedup, prune, weld, textureCompress } from '@gltf-transform/functions';
+import { meshopt, dedup, prune, weld, textureCompress, simplifyPrimitive } from '@gltf-transform/functions';
 import sharp from 'sharp';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'assets-src', 'export');
@@ -44,6 +44,7 @@ if (!process.argv.includes('--compress-only')) {
 }
 
 await MeshoptEncoder.ready;
+await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 
 let total = 0;
@@ -72,6 +73,11 @@ for (const f of readdirSync(src).filter((n) => n.endsWith('.glb') && (!only || n
       }
     }
     await doc.transform(weld());
+    // the clouds are hundreds of metres away: half the triangles look the same
+    for (const mesh of doc.getRoot().listMeshes()) {
+      if (!/^Clouds/.test(mesh.getName())) continue;
+      for (const prim of mesh.listPrimitives()) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0.5, error: 0.05 });
+    }
     // Poly Haven textures: 1K WebP is plenty for a room seen from one spot
     // indoors (seen up close) at 1K, outdoor ground and stone at 512
     await doc.transform(
