@@ -46,10 +46,11 @@ function tuftTexture() {
 }
 
 function tuftGeometry() {
-  // three crossed quads, 0.62 m tall, split into rows so they can bend smoothly
+  // three crossed quads, 0.62 m tall, with one bend in the middle. There are tens of thousands of
+  // these, so every extra row costs hundreds of thousands of triangles
   const parts = [];
   for (let k = 0; k < 3; k++) {
-    const q = new THREE.PlaneGeometry(0.7, 0.62, 1, 4);
+    const q = new THREE.PlaneGeometry(0.7, 0.62, 1, 2);
     q.translate(0, 0.31, 0);
     q.rotateY((k * Math.PI) / 3);
     parts.push(q);

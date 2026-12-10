@@ -90,6 +90,9 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // redrawn every other frame in the loop: moving shadows are soft and slow enough
+  renderer.shadowMap.needsUpdate = true;
+  let frameNo = 0;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#cde7f4', 45, 640);
@@ -778,6 +781,7 @@ export async function createWorld({ canvas, hotspots, onProgress = () => {}, red
     }
     emit('frame', markerOut);
 
+    if (frameNo++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
 
     // adaptive quality: if frames stay slow, lower the resolution step by step
