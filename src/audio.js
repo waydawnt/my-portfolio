@@ -1,5 +1,5 @@
 // A countryside soundscape made live with the Web Audio API: no audio files.
-// Day: cicadas and a soft breeze. Night: crickets and frogs. Any time: the glass wind chime,
+// Day: cicadas and a soft breeze. Night: a quiet breeze and faint crickets. Any time: the glass wind chime,
 // and the local train rumbling and clacking as it passes. Starts muted; the visitor turns it on.
 
 function noiseBuffer(ctx, seconds = 2) {
@@ -80,53 +80,28 @@ export function createAudio() {
     const rum = loopNoise(trainBus, 'lowpass', 160, 0.7, 0.5);
     trainFilter = rum.f;
 
-    // crickets at night: short high chirps in threes
+    // crickets at night: a faint, soft trill now and then, kept far in the background
     const chirp = () => {
       if (night > 0.3) {
         const t = ctx.currentTime;
-        const f = 4300 + Math.random() * 600;
-        for (let i = 0; i < 3; i++) {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.frequency.value = f;
-          g.gain.setValueAtTime(0, t + i * 0.07);
-          g.gain.linearRampToValueAtTime(0.018, t + i * 0.07 + 0.01);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.07 + 0.05);
-          o.connect(g).connect(nightBus);
-          o.start(t + i * 0.07);
-          o.stop(t + i * 0.07 + 0.06);
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.frequency.value = 4200 + Math.random() * 300;
+        g.gain.setValueAtTime(0, t);
+        for (let i = 0; i < 6; i++) {
+          g.gain.linearRampToValueAtTime(0.004, t + i * 0.05 + 0.025);
+          g.gain.linearRampToValueAtTime(0, t + i * 0.05 + 0.05);
         }
+        o.connect(g).connect(nightBus);
+        o.start(t);
+        o.stop(t + 0.32);
       }
-      timers.push(setTimeout(chirp, 350 + Math.random() * 900));
+      timers.push(setTimeout(chirp, 2500 + Math.random() * 3500));
     };
     chirp();
 
-    // frogs: low croaks from the paddies
-    const croak = () => {
-      if (night > 0.3) {
-        const t = ctx.currentTime;
-        const o = ctx.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(140 + Math.random() * 60, t);
-        o.frequency.linearRampToValueAtTime(110, t + 0.18);
-        const f = ctx.createBiquadFilter();
-        f.type = 'bandpass';
-        f.frequency.value = 600;
-        f.Q.value = 3;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0, t);
-        for (let k = 0; k < 3; k++) {
-          g.gain.linearRampToValueAtTime(0.03, t + k * 0.06 + 0.02);
-          g.gain.linearRampToValueAtTime(0.004, t + k * 0.06 + 0.05);
-        }
-        g.gain.linearRampToValueAtTime(0, t + 0.22);
-        o.connect(f).connect(g).connect(nightBus);
-        o.start(t);
-        o.stop(t + 0.25);
-      }
-      timers.push(setTimeout(croak, 1200 + Math.random() * 2600));
-    };
-    croak();
+    // and the same low breeze as in the day, quieter
+    loopNoise(nightBus, 'lowpass', 380, 0.4, 0.03);
     setNight(night, 0);
   }
 
