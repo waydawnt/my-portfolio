@@ -73,16 +73,19 @@ for (const f of readdirSync(src).filter((n) => n.endsWith('.glb') && (!only || n
       }
     }
     await doc.transform(weld());
-    // the clouds are hundreds of metres away: half the triangles look the same
+    // Smaller download: drop triangles that do not change a shape by more than 0.1% of its size
+    // (flat areas, over-smooth bevels). The clouds are hundreds of metres away, so they lose half.
     for (const mesh of doc.getRoot().listMeshes()) {
-      if (!/^Clouds/.test(mesh.getName())) continue;
-      for (const prim of mesh.listPrimitives()) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0.5, error: 0.05 });
+      if (/_Screen|Sudare/.test(mesh.getName())) continue;
+      const cloud = /^Clouds/.test(mesh.getName());
+      for (const prim of mesh.listPrimitives()) {
+        simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ...(cloud ? { ratio: 0.5, error: 0.05 } : { ratio: 0, error: 0.001, lockBorder: true }) });
+      }
     }
-    // Poly Haven textures: 1K WebP is plenty for a room seen from one spot
-    // indoors (seen up close) at 1K, outdoor ground and stone at 512
+    // Poly Haven textures as WebP: indoors (seen up close) at 512, outdoor ground and stone at 256
     await doc.transform(
-      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 78, pattern: /stone|grass|soil|gravel|roof|bark/ }),
-      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80, pattern: /tatami|hinoki|cedar_planks|plaster/ }),
+      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [256, 256], quality: 75, pattern: /stone|grass|soil|gravel|roof|bark/ }),
+      textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 75, pattern: /tatami|hinoki|cedar_planks|plaster/ }),
     );
   }
   await doc.transform(dedup(), prune({ keepLeaves: true, keepAttributes: false }), meshopt({ encoder: MeshoptEncoder, level: 'high', quantizeColor: 8 }));
